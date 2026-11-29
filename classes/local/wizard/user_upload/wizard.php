@@ -61,7 +61,7 @@ final class wizard extends \tool_mulib\muform\wizard_page {
     #[\Override]
     protected function get_stages(): array {
         return [
-            'source' => get_string('import', 'auth_musaml'),
+            'source' => get_string('upload'),
             'columns' => get_string('import_columns', 'auth_musaml'),
             'options' => get_string('import_options', 'auth_musaml'),
         ];
@@ -92,12 +92,12 @@ final class wizard extends \tool_mulib\muform\wizard_page {
         global $PAGE;
 
         idp::setup_mappings_page($this->idp, $this->get_page_url());
-        $PAGE->navbar->add(get_string('import', 'auth_musaml'));
+        $PAGE->navbar->add($this->get_heading());
     }
 
     #[\Override]
-    protected function get_heading(): ?string {
-        return $this->get_stages()[$this->stage];
+    protected function get_heading(): string {
+        return get_string('import', 'auth_musaml');
     }
 
     #[\Override]
