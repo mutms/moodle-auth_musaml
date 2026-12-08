@@ -23,8 +23,9 @@
  * from the site of the identity provider, so the browser sends no Moodle session
  * cookie. This script must never start a session, a new one would replace the session
  * cookie of whoever uses the browser. It finds the pending login by the request the
- * response answers, stores the outcome with it and redirects, the page after the
- * redirect has the session back and only that session can finish the login.
+ * response answers, stores the outcome with it and redirects with its token. The page
+ * after the redirect has the session back, the login is finished only when that session
+ * started it, so the browser that started the login must be the one that got the response.
  *
  * @package    auth_musaml
  * @copyright  2026 Petr Skoda

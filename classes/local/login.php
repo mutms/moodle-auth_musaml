@@ -26,8 +26,10 @@ use stdClass;
 /**
  * SAML login flow helper.
  *
- * The pending authentication request is kept in the Moodle session so the
- * response can be tied to the request that started it.
+ * The pending authentication request is a database row, its token is kept in the Moodle
+ * session that started the login. The response arrives without a session, the ACS
+ * endpoint stores the outcome and redirects with the token, so the login is finished
+ * only in the browser that started it and also received the response.
  *
  * @package    auth_musaml
  * @copyright  2026 Petr Skoda
@@ -39,6 +41,12 @@ final class login {
 
     /** @var string format of the authentication request ids php-saml generates */
     public const REQUEST_ID_PATTERN = '/^ONELOGIN_[0-9a-f]{40}$/D';
+
+    /** @var int length of the random token of a pending login */
+    public const TOKEN_LENGTH = 48;
+
+    /** @var string parameter with the token of the pending login in the redirect from the ACS endpoint */
+    public const PARAM_TOKEN = 'token';
 
     /** @var string login page parameter that turns automatic SSO redirect off */
     public const PARAM_AUTOLOGIN = 'musaml';
@@ -167,7 +175,7 @@ final class login {
         self::cleanup_requests();
         $record = new stdClass();
         $record->idpid = $idp->id;
-        $record->token = random_string(48);
+        $record->token = random_string(self::TOKEN_LENGTH);
         $record->requestid = $auth->getLastRequestID();
         $record->wantsurl = $wantsurl;
         $record->test = (int)$test;
@@ -186,6 +194,10 @@ final class login {
     /**
      * Page that finishes a login, the response arrives without a session and redirects here.
      *
+     * The token is never sent anywhere else, only the browser the identity provider
+     * posted the response from gets it. A login link forwarded to somebody else
+     * leaves the token in one browser and the session that started the login in another.
+     *
      * @param stdClass|null $request pending login, null when there is none
      * @return string
      */
@@ -193,10 +205,11 @@ final class login {
         if (!$request) {
             return self::get_retry_url();
         }
+        $params = [self::PARAM_TOKEN => $request->token];
         if ($request->test) {
-            return (new url('/auth/musaml/management/test_login.php'))->out(false);
+            return (new url('/auth/musaml/management/test_login.php', $params))->out(false);
         }
-        return (new url('/auth/musaml/complete.php'))->out(false);
+        return (new url('/auth/musaml/complete.php', $params))->out(false);
     }
 
     /**
@@ -279,12 +292,13 @@ final class login {
     /**
      * Take the finished login, it can be used once.
      *
+     * @param string $token token from the redirect of the ACS endpoint
      * @return array|null keys: request record, result array
      */
-    public static function pop_result(): ?array {
+    public static function pop_result(string $token): ?array {
         global $DB;
 
-        $request = self::claim_request();
+        $request = self::claim_request($token);
         if (!$request) {
             return null;
         }
@@ -300,16 +314,33 @@ final class login {
     }
 
     /**
-     * Pending login of this session, the session forgets it.
+     * Pending login of the redirect from the ACS endpoint, the session forgets it.
      *
+     * The token of the redirect must be the one this session got when the login started.
+     * Otherwise the response was posted from another browser, for example after a login
+     * link was forwarded to somebody else, and the pending login is deleted.
+     *
+     * @param string $token token from the redirect of the ACS endpoint
      * @return stdClass|null
      */
-    private static function claim_request(): ?stdClass {
-        global $SESSION;
+    private static function claim_request(string $token): ?stdClass {
+        global $DB, $SESSION;
 
         $request = self::fetch_request();
         unset($SESSION->auth_musaml_login);
-        return $request;
+
+        if (strlen($token) !== self::TOKEN_LENGTH) {
+            return null;
+        }
+        if ($request && strlen($request->token) === self::TOKEN_LENGTH && hash_equals($request->token, $token)) {
+            return $request;
+        }
+        $todelete = $DB->get_record('auth_musaml_login', ['token' => $token], 'id');
+        if ($todelete) {
+            $DB->delete_records('auth_musaml_login', ['id' => $todelete->id]);
+            saml::log('login ' . $todelete->id . ' was not started in this session, deleted');
+        }
+        return null;
     }
 
     /**
@@ -323,10 +354,11 @@ final class login {
     /**
      * Take the result of a test login, the row survives so the mapping form can use it.
      *
+     * @param string $token token from the redirect of the ACS endpoint
      * @return array|null keys: request record, result array
      */
-    public static function take_test_result(): ?array {
-        $request = self::claim_request();
+    public static function take_test_result(string $token): ?array {
+        $request = self::claim_request($token);
         if (!$request || !$request->ready || !$request->test) {
             return null;
         }

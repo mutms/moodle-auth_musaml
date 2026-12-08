@@ -21,7 +21,8 @@
  *
  * The endpoint runs without a session because the response arrives from the identity
  * provider site. This page is reached by a redirect inside our own site, so the Moodle
- * session cookie is sent again and the user can be logged in here.
+ * session cookie is sent again. The token of the redirect must be the one this session
+ * got when the login started, otherwise the response came back to another browser.
  *
  * @package    auth_musaml
  * @copyright  2026 Petr Skoda
@@ -41,7 +42,7 @@ require(__DIR__ . '/../../config.php');
 $PAGE->set_url('/auth/musaml/complete.php');
 $PAGE->set_context(\core\context\system::instance());
 
-$finished = login::pop_result();
+$finished = login::pop_result(optional_param(login::PARAM_TOKEN, '', PARAM_ALPHANUM));
 
 if (!$finished) {
     \core\notification::error(get_string('error_norequest', 'auth_musaml'));

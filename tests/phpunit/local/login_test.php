@@ -711,7 +711,7 @@ final class login_test extends \advanced_testcase {
         $request = login::fetch_request();
         $this->assertTrue(login::store_result($request, ['error' => 'garbage'], null));
         $this->assertFalse(login::store_result($request, ['bag' => ['UserID' => ['z-1']]], 7));
-        $this->assertSame(['error' => 'garbage'], login::pop_result()['result']);
+        $this->assertSame(['error' => 'garbage'], login::pop_result($request->token)['result']);
     }
 
     public function test_result_is_finished_by_the_starting_session_only(): void {
@@ -725,10 +725,64 @@ final class login_test extends \advanced_testcase {
 
         $started = $SESSION;
         $SESSION = new \stdClass();
-        $this->assertNull(login::pop_result(), 'another session cannot finish the login');
+        $this->assertNull(login::pop_result(''), 'another session cannot finish the login');
 
         $SESSION = $started;
-        $this->assertSame(7, (int)login::pop_result()['request']->userid);
+        $this->assertSame(7, (int)login::pop_result($request->token)['request']->userid);
+    }
+
+    public function test_forwarded_login_link_cannot_be_finished(): void {
+        global $DB, $SESSION;
+        saml::regenerate_sp_certificate();
+        $idp = $this->get_generator()->create_idp();
+
+        // The attacker starts a login and forwards the identity provider link,
+        // the response is posted from the browser of the victim.
+        login::start($idp);
+        $attacker = $SESSION;
+        $request = login::fetch_request();
+        login::store_result($request, ['bag' => ['UserID' => ['victim']]], 7);
+        $url = new \core\url(login::get_result_url($request));
+        $this->assertSame((new \core\url('/auth/musaml/complete.php'))->out(false), $url->out_omit_querystring());
+        $this->assertSame($request->token, $url->get_param('token'));
+
+        // The attacker does not know the token, the session alone finishes nothing.
+        $this->assertNull(login::pop_result(''));
+        $this->assertTrue($DB->record_exists('auth_musaml_login', ['id' => $request->id]));
+
+        // The victim gets the redirect, the session there did not start the login.
+        $SESSION = new \stdClass();
+        login::start($idp);
+        $own = login::fetch_request();
+        $this->assertNull(login::pop_result($request->token));
+        $this->assertFalse($DB->record_exists('auth_musaml_login', ['id' => $request->id]));
+        $this->assertTrue($DB->record_exists('auth_musaml_login', ['id' => $own->id]), 'only the forwarded login is deleted');
+
+        // Even with the token copied from the victim the login is gone.
+        $SESSION = $attacker;
+        $this->assertNull(login::pop_result($request->token));
+
+        // The same for the test logins of administrators.
+        login::start($idp, '', true);
+        $attacker = $SESSION;
+        $request = login::fetch_request();
+        login::store_result($request, ['bag' => ['UserID' => ['victim']]], 7);
+        $url = new \core\url(login::get_result_url($request));
+        $this->assertSame((new \core\url('/auth/musaml/management/test_login.php'))->out(false), $url->out_omit_querystring());
+        $this->assertSame($request->token, $url->get_param('token'));
+        $this->assertNull(login::take_test_result(''));
+        $SESSION = new \stdClass();
+        $this->assertNull(login::take_test_result($request->token));
+        $this->assertFalse($DB->record_exists('auth_musaml_login', ['id' => $request->id]));
+        $SESSION = $attacker;
+        $this->assertNull(login::take_test_result($request->token));
+
+        // The browser that started the login and got the response finishes it.
+        login::start($idp, '', true);
+        $request = login::fetch_request();
+        login::store_result($request, ['bag' => ['UserID' => ['z-1']]], null);
+        $this->assertSame(['bag' => ['UserID' => ['z-1']]], login::take_test_result($request->token)['result']);
+        $this->assertTrue($DB->record_exists('auth_musaml_login', ['id' => $request->id]), 'the mapping form uses the row');
     }
 
     public function test_login_url(): void {
@@ -764,16 +818,16 @@ final class login_test extends \advanced_testcase {
         $this->assertSame(1, (int)login::fetch_request()->test);
 
         // Nothing is handed over before a response was accepted.
-        $this->assertNull(login::pop_result());
+        $this->assertNull(login::pop_result(login::fetch_request()->token));
         $this->assertNull(login::fetch_request(), 'the session forgets the request with the row');
 
         login::start($idp, '/my/');
         $request = login::fetch_request();
         login::store_result($request, ['bag' => ['UserID' => ['z-1']]], 7);
-        $finished = login::pop_result();
+        $finished = login::pop_result($request->token);
         $this->assertSame(7, (int)$finished['request']->userid);
         $this->assertSame(['UserID' => ['z-1']], $finished['result']['bag']);
-        $this->assertNull(login::pop_result(), 'the result is used once');
+        $this->assertNull(login::pop_result($request->token), 'the result is used once');
 
         login::start($idp);
         $request = login::fetch_request();

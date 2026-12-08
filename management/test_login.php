@@ -47,7 +47,7 @@ require_capability('moodle/site:config', \core\context\system::instance());
 $idpsurl = new \core\url('/auth/musaml/management/idps.php');
 $error = \core\output\notification::NOTIFY_ERROR;
 
-$finished = login::take_test_result();
+$finished = login::take_test_result(optional_param(login::PARAM_TOKEN, '', PARAM_ALPHANUM));
 if (!$finished) {
     redirect($idpsurl, get_string('error_norequest', 'auth_musaml'), null, $error);
 }
