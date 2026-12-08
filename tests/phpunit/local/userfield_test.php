@@ -59,6 +59,38 @@ final class userfield_test extends \advanced_testcase {
         $this->assertSame(['username', 'email', 'firstname', 'lastname'], userfield::get_required_fields());
     }
 
+    public function test_clean_value(): void {
+        global $DB;
+        // Core fields are cleaned by their user property type, a value cleaning changes is refused.
+        $this->assertSame('Jane', userfield::clean_value('firstname', 'Jane'));
+        $this->assertSame("O'Brien & Sons", userfield::clean_value('lastname', "O'Brien & Sons"));
+        $this->assertNull(userfield::clean_value('firstname', '<b>Jane</b>'));
+        $this->assertNull(userfield::clean_value('firstname', str_repeat('x', 101)), 'longer than the column');
+        $this->assertSame(str_repeat('x', 100), userfield::clean_value('firstname', str_repeat('x', 100)));
+        $this->assertSame('CZ', userfield::clean_value('country', 'CZ'));
+        $this->assertNull(userfield::clean_value('country', 'XX'), 'not one of the options, no default instead');
+        $this->assertSame('en', userfield::clean_value('lang', 'en'));
+        $this->assertNull(userfield::clean_value('lang', 'xx'));
+        $this->assertSame('Europe/Prague', userfield::clean_value('timezone', 'Europe/Prague'));
+        $this->assertNull(userfield::clean_value('timezone', 'Europe/<b>'), 'any well formed name is fine for core');
+        $this->assertSame('<p>Hi</p>', userfield::clean_value('description', '<p>Hi</p>'), 'formatted on output');
+        $this->assertSame('Any User', userfield::clean_value('username', 'Any User'), 'checked on creation');
+        $this->assertNull(userfield::clean_value('password', 'x'), 'not a field of this plugin');
+
+        // Custom fields use their own type rules.
+        $this->create_profile_field('staffid');
+        $DB->set_field('user_info_field', 'param2', 5, ['shortname' => 'staffid']);
+        $this->assertSame('S-1', userfield::clean_value('profile_staffid', 'S-1'));
+        $this->assertNull(userfield::clean_value('profile_staffid', 'S-123456'), 'longer than the field allows');
+        $this->assertNull(userfield::clean_value('profile_staffid', '<i>S</i>'));
+        $DB->insert_record('user_info_field', (object)['shortname' => 'level', 'name' => 'Level',
+            'categoryid' => 1, 'datatype' => 'menu', 'sortorder' => 2, 'required' => 0, 'locked' => 0,
+            'visible' => 2, 'forceunique' => 0, 'signup' => 0, 'defaultdata' => '', 'param1' => "Junior\nSenior"]);
+        $this->assertSame('Senior', userfield::clean_value('profile_level', 'Senior'));
+        $this->assertNull(userfield::clean_value('profile_level', 'Boss'), 'not one of the options');
+        $this->assertNull(userfield::clean_value('profile_missing', 'x'));
+    }
+
     public function test_core_field_locks(): void {
         $this->create_profile_field('staffid');
 

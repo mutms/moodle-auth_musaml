@@ -142,6 +142,27 @@ final class attribute_test extends \advanced_testcase {
         $this->assertSame(['email' => 'c@example.com'], attribute::get_values($idp, $bag, attribute::SYNC_ONLOGIN));
     }
 
+    public function test_invalid_values_are_not_synced(): void {
+        global $DB;
+        $idp = $this->get_generator()->create_idp();
+        attribute::create((object)['idpid' => $idp->id, 'idpattr' => 'FirstName', 'userfield' => 'firstname',
+            'sync' => attribute::SYNC_ONLOGIN]);
+        attribute::create((object)['idpid' => $idp->id, 'idpattr' => 'Country', 'userfield' => 'country',
+            'sync' => attribute::SYNC_ONLOGIN]);
+        attribute::create((object)['idpid' => $idp->id, 'idpattr' => 'City', 'userfield' => 'city',
+            'sync' => attribute::SYNC_ONLOGIN]);
+        $user = $this->getDataGenerator()->create_user(['auth' => 'musaml', 'firstname' => 'Jane',
+            'country' => 'CZ', 'city' => 'Brno']);
+
+        $bag = ['FirstName' => ['<script>x</script>'], 'Country' => ['XX'], 'City' => ['Praha']];
+        $this->assertSame(['city' => 'Praha'], attribute::get_values($idp, $bag, attribute::SYNC_ONLOGIN));
+        $this->assertTrue(attribute::sync_user($idp, $user, $bag, attribute::SYNC_ONLOGIN));
+        $stored = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertSame('Jane', $stored->firstname, 'the current value is kept');
+        $this->assertSame('CZ', $stored->country);
+        $this->assertSame('Praha', $stored->city);
+    }
+
     public function test_sync_user(): void {
         global $DB;
         $this->create_profile_field('staffid');

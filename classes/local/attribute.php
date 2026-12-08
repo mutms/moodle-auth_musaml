@@ -193,6 +193,8 @@ final class attribute {
     /**
      * Values for all mapped fields, keyed by user field name.
      *
+     * Values that are not valid for their field are left out, see userfield::clean_value().
+     *
      * @param stdClass $idp
      * @param array $bag
      * @param int $minsync only mappings with at least this sync level
@@ -205,9 +207,16 @@ final class attribute {
                 continue;
             }
             $value = self::get_value($attribute, $bag, $idp);
-            if ($value !== null) {
-                $values[$attribute->userfield] = $value;
+            if ($value === null) {
+                continue;
             }
+            $clean = userfield::clean_value($attribute->userfield, $value);
+            if ($clean === null) {
+                saml::log('invalid value of ' . $attribute->idpattr . ' for ' . $attribute->userfield
+                    . ' ignored, IDP ' . $idp->id);
+                continue;
+            }
+            $values[$attribute->userfield] = $clean;
         }
         return $values;
     }

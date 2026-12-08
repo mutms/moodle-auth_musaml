@@ -86,6 +86,61 @@ final class userfield {
     }
 
     /**
+     * Value from the identity provider if it is valid for the field as it is.
+     *
+     * Values are cleaned the way core cleans user data, but nothing is fixed: a value
+     * that cleaning would change, that is too long for the field or that is not one
+     * of its options is refused, the current value is better than a mangled one.
+     * Usernames are checked when an account is created.
+     *
+     * @param string $field
+     * @param string $value
+     * @return string|null null when the value is not valid
+     */
+    public static function clean_value(string $field, string $value): ?string {
+        global $DB, $CFG;
+
+        if ($field === 'username') {
+            return $value;
+        }
+
+        if (self::is_profile_field($field)) {
+            require_once($CFG->dirroot . '/user/profile/lib.php');
+            $record = $DB->get_record('user_info_field', ['shortname' => self::get_profile_shortname($field)]);
+            if (!$record) {
+                return null;
+            }
+            $profilefield = profile_get_user_field($record->datatype, $record->id, 0, $record);
+            $converted = $profilefield->convert_external_data($value);
+            if ($converted === null || (string)$converted !== $value) {
+                return null;
+            }
+            [$type] = $profilefield->get_field_properties();
+            return clean_param($value, $type) === $value ? $value : null;
+        }
+
+        if (!in_array($field, self::get_core_fields(), true)) {
+            return null;
+        }
+        try {
+            $cleaned = \core\user::clean_field($value, $field);
+        } catch (\coding_exception $e) {
+            return null;
+        }
+        if ($cleaned !== $value) {
+            return null;
+        }
+        $column = $DB->get_columns('user')[$field] ?? null;
+        if (!$column) {
+            return null;
+        }
+        if ($column->max_length > 0 && \core_text::strlen($value) > $column->max_length) {
+            return null;
+        }
+        return $value;
+    }
+
+    /**
      * Is this a custom profile field?
      *
      * @param string $field
