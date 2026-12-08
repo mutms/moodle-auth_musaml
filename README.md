@@ -27,7 +27,8 @@ Keycloak or Okta.
 3. Go to *Identity providers*. Give your identity provider the values shown there, or
    just the service provider metadata URL if it can read one.
 4. Press **Add identity provider** and paste the metadata URL of the identity provider,
-   or the content of the metadata file it gave you.
+   or the content of the metadata file it gave you. The URL must be `https://` and is
+   used as entered, redirects are not followed.
 5. Check the **Attributes** tab. One attribute must hold the permanent user id.
 6. Use **Test login** to see what the identity provider sends. Nobody is logged in.
 

@@ -111,22 +111,41 @@ final class idp {
         require_once($CFG->libdir . '/filelib.php');
 
         $url = trim($url);
-        if (!preg_match('#^https?://#i', $url)) {
+        // The metadata carries the certificates that verify every login, it must come over TLS.
+        if (strtolower((string)parse_url($url, PHP_URL_SCHEME)) !== 'https') {
             throw new moodle_exception('error_metadataurl', 'auth_musaml', '', $url);
         }
         $security = new \core\files\curl_security_helper();
         if ($security->url_is_blocked($url)) {
             throw new moodle_exception('error_metadatablocked', 'auth_musaml', '', $url);
         }
-        $response = download_file_content($url, null, null, true, 30, 10);
-        if ($response->status != 200) {
-            $error = $response->error ?: ($response->status . ' ' . $response->response_code);
-            throw new moodle_exception('error_metadatadownload', 'auth_musaml', '', $error);
+
+        // Redirects are not followed, a redirect may lead to plain http.
+        $curl = new \curl();
+        $curl->setopt([
+            'CURLOPT_FOLLOWLOCATION' => 0,
+            'CURLOPT_SSL_VERIFYPEER' => true,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+            'CURLOPT_CONNECTTIMEOUT' => 10,
+            'CURLOPT_TIMEOUT' => 30,
+        ]);
+        $content = $curl->get($url);
+        $info = $curl->get_info();
+        $code = (int)($info['http_code'] ?? 0);
+        if ($curl->get_errno() || $code === 0) {
+            throw new moodle_exception('error_metadatadownload', 'auth_musaml', '', $curl->error ?: 'no response');
         }
-        if (strlen($response->results) > self::METADATA_MAXSIZE) {
+        if ($code >= 300 && $code < 400) {
+            $a = (object)['url' => $url, 'location' => (string)($info['redirect_url'] ?? '')];
+            throw new moodle_exception('error_metadataredirect', 'auth_musaml', '', $a);
+        }
+        if ($code !== 200) {
+            throw new moodle_exception('error_metadatadownload', 'auth_musaml', '', (string)$code);
+        }
+        if (strlen($content) > self::METADATA_MAXSIZE) {
             throw new moodle_exception('error_metadatadownload', 'auth_musaml', '', 'too large');
         }
-        return $response->results;
+        return $content;
     }
 
     /**

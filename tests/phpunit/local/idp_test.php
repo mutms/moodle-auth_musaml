@@ -273,6 +273,38 @@ final class idp_test extends \advanced_testcase {
         $this->assertStringContainsString($idp->metadataurl, $error);
     }
 
+    public function test_download_metadata_requires_https(): void {
+        $urls = ['http://idp.example.com/metadata', 'HTTP://idp.example.com/metadata', 'ftp://idp.example.com', 'idp.example.com'];
+        foreach ($urls as $url) {
+            try {
+                idp::download_metadata($url);
+                $this->fail('exception expected: ' . $url);
+            } catch (moodle_exception $e) {
+                $this->assertSame('error_metadataurl', $e->errorcode);
+            }
+        }
+
+        \curl::mock_response('<xml/>');
+        $this->assertSame('<xml/>', idp::download_metadata(' HTTPS://idp.example.com/metadata '));
+    }
+
+    public function test_download_metadata_does_not_follow_redirects(): void {
+        set_config('curlsecurityblockedhosts', '');
+        set_config('curlsecurityallowedport', '');
+
+        $url = $this->getExternalTestFileUrl('/test.html', true);
+        $this->assertStringContainsString('Moodle is a software package', idp::download_metadata($url));
+
+        $url = $this->getExternalTestFileUrl('/test_redir.php', true);
+        try {
+            idp::download_metadata($url);
+            $this->fail('redirect must not be followed');
+        } catch (moodle_exception $e) {
+            $this->assertSame('error_metadataredirect', $e->errorcode);
+            $this->assertStringContainsString($url, $e->getMessage());
+        }
+    }
+
     public function test_idp_settings_and_build(): void {
         saml::regenerate_sp_certificate();
         $idp = $this->get_generator()->create_idp(['provider' => 'zitadel']);
