@@ -202,9 +202,13 @@ final class behat_auth_musaml extends behat_base {
         $this->execute('behat_forms::i_set_the_field_to', ['password', TEST_AUTH_MUSAML_ZITADEL_PASSWORD]);
         $this->execute('behat_general::i_click_on', ['#submit-button', 'css_element']);
         $this->execute('behat_general::wait_until_the_page_is_ready');
-        // Zitadel may offer to set up a second factor, skip it.
-        $skip = $this->getSession()->getPage()->find('css', '#skip-button, a[href*="skip"], button[name="skip"]');
+        // Zitadel may offer to set up a second factor, skip it, the footer may cover the button.
+        $selector = '#skip-button, a[href*="skip"], button[name="skip"]';
+        $skip = $this->getSession()->getPage()->find('css', $selector);
         if ($skip) {
+            $this->getSession()->executeScript(
+                'document.querySelector(' . json_encode($selector) . ').scrollIntoView({block: "center"});'
+            );
             $skip->click();
             $this->execute('behat_general::wait_until_the_page_is_ready');
         }
