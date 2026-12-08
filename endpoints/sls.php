@@ -54,8 +54,10 @@ $PAGE->set_context(\core\context\system::instance());
 
 $home = (new \core\url('/'))->out(false);
 
-$fail = function (string $message) use ($PAGE, $OUTPUT, $home): never {
-    require_logout();
+$fail = function (string $message, bool $logout) use ($PAGE, $OUTPUT, $home): never {
+    if ($logout) {
+        require_logout();
+    }
     $PAGE->set_pagelayout('login');
     $PAGE->set_title(get_string('logout'));
     echo $OUTPUT->header();
@@ -85,7 +87,8 @@ if (is_string($response)) {
     try {
         login::process_logout_response($idp, $response, isset($_GET['SAMLResponse']));
     } catch (moodle_exception $e) {
-        $fail($e->getMessage());
+        // The answer to a logout this user started, the local session ends anyway.
+        $fail($e->getMessage(), true);
     }
     redirect($home);
 }
@@ -93,10 +96,8 @@ if (is_string($response)) {
 try {
     $url = login::process_logout($idp);
 } catch (moodle_exception $e) {
-    // The identity provider did send a message, it just cannot be verified. Ending the
-    // local session is still right, the user must never be left with a session the
-    // identity provider believes is gone.
-    $fail($e->getMessage());
+    // A request that cannot be verified may come from anybody, a link must not log anybody out.
+    $fail($e->getMessage(), false);
 }
 
 redirect($url ?: $home);

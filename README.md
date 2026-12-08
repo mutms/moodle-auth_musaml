@@ -73,7 +73,11 @@ tiles of Entra, Okta, Google and other portals send by default.
 This is on purpose. An unsolicited response carries no proof of which browser asked for it,
 so an attacker can post their own valid response to someone else's browser and log it into
 the attacker's account. Every accepted response here answers a request this site sent, and
-only the Moodle session that sent it can finish the login.
+only the browser and Moodle session that sent it can finish the login.
+
+Logout messages from the identity provider must be signed. A logout request ends the Moodle
+sessions only when it names the user logged in through that identity provider in the browser
+that opens it.
 
 ### Application tiles
 

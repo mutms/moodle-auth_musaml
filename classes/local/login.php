@@ -974,7 +974,12 @@ final class login {
     }
 
     /**
-     * Handle a logout message from the identity provider.
+     * Handle a logout request the identity provider started.
+     *
+     * The request must be signed, the library checks a signature only when there is one,
+     * unless all messages including login responses must be signed. The sessions end only
+     * when the request names the user of the SAML session in this browser, a signed
+     * request for somebody else must not log out whoever opens it.
      *
      * @param stdClass $idp
      * @return string|null URL to redirect to, null when the library answered already
@@ -983,9 +988,23 @@ final class login {
     public static function process_logout(stdClass $idp): ?string {
         $auth = saml::create_auth($idp);
 
+        if (!isset($_GET['Signature'])) {
+            saml::log('unsigned logout request rejected for IDP ' . $idp->id);
+            throw new moodle_exception('error_logout', 'auth_musaml', '', 'unsigned logout request');
+        }
+        $nameid = self::get_logout_request_nameid($auth);
+        $endsession = function () use ($idp, $nameid): void {
+            $session = self::get_session();
+            if (!$session || $session['idpid'] != $idp->id || $nameid === null || $nameid !== $session['nameid']) {
+                saml::log('logout request of IDP ' . $idp->id . ' is not for the user of this session');
+                return;
+            }
+            self::kill_idp_sessions();
+        };
+
         try {
             // The library reports malformed XML with a PHP warning before it throws.
-            $url = @$auth->processSLO(false, null, false, [self::class, 'kill_idp_sessions'], true);
+            $url = @$auth->processSLO(false, null, false, $endsession, true);
         } catch (\Throwable $e) {
             saml::log('logout message rejected for IDP ' . $idp->id . ': ' . $e->getMessage());
             throw new moodle_exception('error_logout', 'auth_musaml', '', $e->getMessage());
@@ -1018,6 +1037,25 @@ final class login {
     }
 
     /**
+     * NameID of the logout request in the query string, null when there is none.
+     *
+     * @param \OneLogin\Saml2\Auth $auth
+     * @return string|null
+     */
+    private static function get_logout_request_nameid(\OneLogin\Saml2\Auth $auth): ?string {
+        $message = $_GET['SAMLRequest'] ?? null;
+        $dom = is_string($message) ? self::load_message($message) : null;
+        if (!$dom) {
+            return null;
+        }
+        try {
+            return (string)@\OneLogin\Saml2\LogoutRequest::getNameId($dom, $auth->getSettings()->getSPkey());
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Handle the identity provider answer to our logout request.
      *
      * @param stdClass $idp
@@ -1030,6 +1068,9 @@ final class login {
         $settings = $auth->getSettings();
 
         try {
+            if ($redirectbinding && !isset($_GET['Signature'])) {
+                throw new \RuntimeException('unsigned logout response');
+            }
             $response = new \OneLogin\Saml2\LogoutResponse($settings, $message);
             if (!@$response->isValid(null, $redirectbinding)) {
                 throw new \RuntimeException((string)$response->getError());

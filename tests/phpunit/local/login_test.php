@@ -519,6 +519,118 @@ final class login_test extends \advanced_testcase {
     }
 
     /**
+     * Put a logout message into the query string as the redirect binding sends it.
+     *
+     * @param string $param SAMLRequest or SAMLResponse
+     * @param string $xml
+     * @param string|null $keypem null leaves the message unsigned
+     */
+    private function set_redirect_message(string $param, string $xml, ?string $keypem): void {
+        $query = $param . '=' . urlencode(base64_encode(gzdeflate($xml)));
+        if ($keypem !== null) {
+            $query .= '&SigAlg=' . urlencode('http://www.w3.org/2001/04/xmldsig-more#rsa-sha256');
+            openssl_sign($query, $signature, $keypem, OPENSSL_ALGO_SHA256);
+            $query .= '&Signature=' . urlencode(base64_encode($signature));
+        }
+        $_SERVER['QUERY_STRING'] = $query;
+        $_GET = [];
+        parse_str($query, $_GET);
+    }
+
+    /**
+     * Logout request XML as the identity provider would send it.
+     *
+     * @param string $issuer
+     * @param string $nameid
+     * @return string
+     */
+    private function create_logout_request(string $issuer, string $nameid): string {
+        $destination = saml::get_endpoint_url('sls')->out(false);
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        return '<samlp:LogoutRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"'
+            . ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_q1" Version="2.0"'
+            . ' IssueInstant="' . $now . '" Destination="' . $destination . '">'
+            . '<saml:Issuer>' . $issuer . '</saml:Issuer>'
+            . '<saml:NameID>' . $nameid . '</saml:NameID>'
+            . '<samlp:SessionIndex>idx</samlp:SessionIndex>'
+            . '</samlp:LogoutRequest>';
+    }
+
+    public function test_process_logout_requires_signed_request_for_the_session_user(): void {
+        saml::regenerate_sp_certificate();
+        [$idp, $keypem, $cert] = $this->create_signing_idp();
+        [, $otherkey] = $this->create_signing_idp_key();
+        $user = $this->getDataGenerator()->create_user(['auth' => 'musaml']);
+        $login = function () use ($user, $idp): void {
+            global $SESSION;
+            $this->setUser($user);
+            $SESSION->auth_musaml_session = [
+                'idpid' => $idp->id, 'nameid' => 'u-1', 'nameidformat' => null, 'sessionindex' => 'idx',
+            ];
+        };
+        $rejected = function () use ($idp): string {
+            try {
+                login::process_logout($idp);
+                $this->fail('exception expected');
+            } catch (\core\exception\moodle_exception $e) {
+                $this->assertSame('error_logout', $e->errorcode);
+                return $e->getMessage();
+            }
+        };
+
+        try {
+            // Anybody can build an unsigned request, nobody is logged out by it.
+            $login();
+            $this->set_redirect_message('SAMLRequest', $this->create_logout_request($idp->entityid, 'u-1'), null);
+            $this->assertStringContainsString('unsigned', $rejected());
+            $this->assertTrue(isloggedin());
+
+            // Signed with another key.
+            $this->set_redirect_message('SAMLRequest', $this->create_logout_request($idp->entityid, 'u-1'), $otherkey);
+            $rejected();
+            $this->assertTrue(isloggedin());
+
+            // A signed request for another user is answered, this session stays.
+            $this->set_redirect_message('SAMLRequest', $this->create_logout_request($idp->entityid, 'u-2'), $keypem);
+            $this->assertStringStartsWith($idp->logouturl . '?SAMLResponse=', login::process_logout($idp));
+            $this->assertTrue(isloggedin());
+
+            // A signed request for the user of this session ends it.
+            $this->set_redirect_message('SAMLRequest', $this->create_logout_request($idp->entityid, 'u-1'), $keypem);
+            $this->assertStringStartsWith($idp->logouturl . '?SAMLResponse=', login::process_logout($idp));
+            $this->assertFalse(isloggedin());
+        } finally {
+            $_GET = [];
+            unset($_SERVER['QUERY_STRING']);
+        }
+    }
+
+    public function test_process_logout_response_redirect_requires_signature(): void {
+        saml::regenerate_sp_certificate();
+        [$idp, $keypem] = $this->create_signing_idp();
+        $xml = base64_decode($this->create_logout_response($idp->entityid, 'Success', null, null));
+
+        try {
+            $this->set_redirect_message('SAMLResponse', $xml, null);
+            try {
+                login::process_logout_response($idp, $_GET['SAMLResponse'], true);
+                $this->fail('exception expected');
+            } catch (\core\exception\moodle_exception $e) {
+                $this->assertSame('error_logout', $e->errorcode);
+                $this->assertStringContainsString('unsigned', $e->getMessage());
+            }
+
+            $this->setUser($this->getDataGenerator()->create_user(['auth' => 'musaml']));
+            $this->set_redirect_message('SAMLResponse', $xml, $keypem);
+            login::process_logout_response($idp, $_GET['SAMLResponse'], true);
+            $this->assertFalse(isloggedin());
+        } finally {
+            $_GET = [];
+            unset($_SERVER['QUERY_STRING']);
+        }
+    }
+
+    /**
      * Key and certificate that no identity provider trusts.
      *
      * @return array [null, private key PEM, certificate PEM]
