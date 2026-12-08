@@ -39,6 +39,9 @@ final class idp {
     /** @var int minimum gap between failed refresh attempts */
     public const REFRESH_RETRY = HOURSECS;
 
+    /** @var int minimum gap between refreshes after a rejected response, anybody can post a response */
+    public const REFRESH_AFTER_REJECTION = 5 * MINSECS;
+
     /** @var int metadata download limit in bytes */
     public const METADATA_MAXSIZE = 2 * 1024 * 1024;
 
@@ -465,6 +468,36 @@ final class idp {
             return false;
         }
         return !$info['fetched'] || $info['fetched'] < $now - self::REFRESH_INTERVAL;
+    }
+
+    /**
+     * Reserve an automatic metadata refresh.
+     *
+     * The attempt is recorded before the download starts, so requests arriving
+     * during a slow download do not start more of them.
+     *
+     * @param stdClass $idp
+     * @param int $gap seconds since the last attempt
+     * @return stdClass|null current IDP record to refresh, null when the refresh must not happen now
+     */
+    public static function claim_refresh(stdClass $idp, int $gap): ?stdClass {
+        global $DB;
+
+        $idp = self::fetch($idp->id);
+        if (!$idp || trim((string)$idp->metadataurl) === '') {
+            return null;
+        }
+        $info = self::get_certinfo($idp);
+        if (!$info['autorefresh']) {
+            return null;
+        }
+        if ($info['attempted'] && $info['attempted'] > time() - $gap) {
+            return null;
+        }
+        $info['attempted'] = time();
+        $idp->certjson = json_encode($info);
+        $DB->set_field('auth_musaml_idp', 'certjson', $idp->certjson, ['id' => $idp->id]);
+        return $idp;
     }
 
     /**

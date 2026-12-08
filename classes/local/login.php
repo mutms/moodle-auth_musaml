@@ -417,7 +417,8 @@ final class login {
      *
      * When validation fails and the IDP metadata can be refreshed, new certificates are
      * fetched and the same response is validated once more, this handles certificate
-     * rotation without any admin action. The regular daily refresh runs after a
+     * rotation without any admin action. Anybody can post a response, so this happens
+     * at most once in idp::REFRESH_AFTER_REJECTION seconds. The regular daily refresh runs after a
      * successful validation so users never wait for it before the SSO redirect.
      * Replayed assertions are rejected.
      *
@@ -430,10 +431,12 @@ final class login {
         $auth = saml::create_auth($idp);
         $reason = self::validate_response($auth, $requestid);
 
-        if ($reason !== null && idp::get_certinfo($idp)['autorefresh']) {
+        // Anybody can post a response, the refresh after a rejection is limited by time.
+        $refresh = $reason === null ? null : idp::claim_refresh($idp, idp::REFRESH_AFTER_REJECTION);
+        if ($refresh) {
             saml::log('response rejected for IDP ' . $idp->id . ', trying metadata refresh: ' . $reason);
             $before = idp::get_certinfo($idp)['certs'];
-            if (idp::refresh_metadata($idp) === null) {
+            if (idp::refresh_metadata($refresh) === null) {
                 $idp = idp::fetch($idp->id);
                 if ($before !== idp::get_certinfo($idp)['certs']) {
                     $auth = saml::create_auth($idp);
@@ -456,7 +459,10 @@ final class login {
         }
 
         if (idp::needs_refresh($idp)) {
-            idp::refresh_metadata($idp);
+            $refresh = idp::claim_refresh($idp, idp::REFRESH_RETRY);
+            if ($refresh) {
+                idp::refresh_metadata($refresh);
+            }
         }
 
         return $auth;

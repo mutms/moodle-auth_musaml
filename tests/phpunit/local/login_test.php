@@ -1288,6 +1288,48 @@ final class login_test extends \advanced_testcase {
         }
     }
 
+    public function test_rejected_responses_refresh_metadata_rarely(): void {
+        global $DB;
+        saml::regenerate_sp_certificate();
+        // A blocked host fails the refresh at once, without any network access.
+        set_config('curlsecurityblockedhosts', 'idp1.example.com');
+        $idp = $this->get_generator()->create_idp();
+        $this->assertStringContainsString('idp1.example.com', $idp->metadataurl);
+        $reject = function () use ($idp): int {
+            $sink = $this->redirectEvents();
+            $_POST['SAMLResponse'] = base64_encode('<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"/>');
+            try {
+                login::process_response(idp::fetch($idp->id), 'ONELOGIN_x');
+                $this->fail('exception expected');
+            } catch (\core\exception\moodle_exception $e) {
+                $this->assertSame('error_response', $e->errorcode);
+            } finally {
+                unset($_POST['SAMLResponse']);
+            }
+            $failed = fn($e) => $e instanceof \auth_musaml\event\metadata_refresh_failed;
+            $refreshes = count(array_filter($sink->get_events(), $failed));
+            $sink->close();
+            return $refreshes;
+        };
+
+        $info = idp::get_certinfo($idp);
+        $info['attempted'] = null;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+
+        $this->assertSame(1, $reject(), 'the first rejection tries new certificates');
+        $this->assertSame(0, $reject(), 'more rejections wait');
+
+        $info = idp::get_certinfo(idp::fetch($idp->id));
+        $info['attempted'] = time() - idp::REFRESH_AFTER_REJECTION - 1;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+        $this->assertSame(1, $reject(), 'until the gap passes');
+
+        $info['autorefresh'] = 0;
+        $info['attempted'] = null;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+        $this->assertSame(0, $reject(), 'automatic refresh is off');
+    }
+
     public function test_loginpage_idp_list(): void {
         global $CFG;
         $auth = get_auth_plugin('musaml');

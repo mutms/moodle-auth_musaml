@@ -248,6 +248,35 @@ final class idp_test extends \advanced_testcase {
         $this->assertTrue(idp::certificates_changed($idp, $metadata));
     }
 
+    public function test_claim_refresh(): void {
+        global $DB;
+        $idp = $this->get_generator()->create_idp();
+        $info = idp::get_certinfo($idp);
+        $info['attempted'] = null;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+
+        // The attempt is recorded before any download, a second claim waits.
+        $claimed = idp::claim_refresh($idp, 300);
+        $this->assertSame((int)$idp->id, (int)$claimed->id);
+        $this->assertEqualsWithDelta(time(), idp::get_certinfo(idp::fetch($idp->id))['attempted'], 2);
+        $this->assertNull(idp::claim_refresh($idp, 300));
+        $this->assertNull(idp::claim_refresh($claimed, 300), 'the stored attempt counts, not the passed record');
+
+        $info = idp::get_certinfo(idp::fetch($idp->id));
+        $info['attempted'] = time() - 301;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+        $this->assertNotNull(idp::claim_refresh($idp, 300));
+
+        $info['attempted'] = null;
+        $info['autorefresh'] = 0;
+        $DB->set_field('auth_musaml_idp', 'certjson', json_encode($info), ['id' => $idp->id]);
+        $this->assertNull(idp::claim_refresh($idp, 300), 'automatic refresh is off');
+
+        $info['autorefresh'] = 1;
+        $DB->update_record('auth_musaml_idp', (object)['id' => $idp->id, 'certjson' => json_encode($info), 'metadataurl' => '']);
+        $this->assertNull(idp::claim_refresh($idp, 300), 'pasted metadata has nothing to refresh from');
+    }
+
     public function test_refresh_metadata_failure_is_recorded_and_not_fatal(): void {
         $idp = $this->get_generator()->create_idp(['metadataurl' => 'ftp://nope']);
         $before = idp::get_certinfo($idp);
