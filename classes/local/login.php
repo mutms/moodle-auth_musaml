@@ -176,6 +176,11 @@ final class login {
         // The response arrives as a cross site POST without the Moodle session cookie,
         // so the pending login lives in the database, the session that finishes it holds the key.
         self::cleanup_requests();
+        // Only the newest login of a session can be finished, the previous one goes now.
+        $previous = $SESSION->auth_musaml_login ?? null;
+        if (is_string($previous) && strlen($previous) === self::TOKEN_LENGTH) {
+            $DB->delete_records('auth_musaml_login', ['token' => $previous]);
+        }
         $record = new stdClass();
         $record->idpid = $idp->id;
         $record->token = random_string(self::TOKEN_LENGTH);

@@ -851,6 +851,35 @@ final class login_test extends \advanced_testcase {
         $this->assertSame(7, (int)login::pop_result($request->token)['request']->userid);
     }
 
+    public function test_one_pending_login_per_session(): void {
+        global $DB, $SESSION;
+        saml::regenerate_sp_certificate();
+        $idp = $this->get_generator()->create_idp();
+
+        login::start($idp);
+        $first = login::fetch_request();
+        login::start($idp);
+        $second = login::fetch_request();
+        $this->assertFalse($DB->record_exists('auth_musaml_login', ['id' => $first->id]), 'the previous login goes');
+        $this->assertSame(1, $DB->count_records('auth_musaml_login'));
+
+        // Logins of other sessions are not touched.
+        $started = $SESSION;
+        $SESSION = new \stdClass();
+        login::start($idp);
+        $this->assertTrue($DB->record_exists('auth_musaml_login', ['id' => $second->id]));
+        $this->assertSame(2, $DB->count_records('auth_musaml_login'));
+
+        // A finished test login stays for the mapping form.
+        $SESSION = $started;
+        login::start($idp, '', true);
+        $test = login::fetch_request();
+        login::store_result($test, ['bag' => ['UserID' => ['z-1']]], null);
+        $this->assertNotNull(login::take_test_result($test->token));
+        login::start($idp);
+        $this->assertTrue($DB->record_exists('auth_musaml_login', ['id' => $test->id]));
+    }
+
     public function test_forwarded_login_link_cannot_be_finished(): void {
         global $DB, $SESSION;
         saml::regenerate_sp_certificate();
