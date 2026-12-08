@@ -9,7 +9,7 @@
   <library>
     <location>vendor/onelogin/php-saml</location>
     <name>SAML PHP Toolkit</name>
-    <version>4.5.0</version>
+    <version>4.6.0</version>
     <license>MIT</license>
   </library>
   <library>
@@ -21,7 +21,7 @@
   <library>
     <location>vendor/phpseclib/phpseclib</location>
     <name>PHP Secure Communications Library</name>
-    <version>3.0.58</version>
+    <version>3.0.59</version>
     <license>MIT</license>
   </library>
   <library>
