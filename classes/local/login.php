@@ -769,13 +769,14 @@ final class login {
      *
      * Only unmapped users using this plugin are considered and the match must be
      * unambiguous, anything else is a login failure the admin has to resolve.
+     * Site administrators are never mapped automatically, they are mapped by hand.
      *
      * @param stdClass $idp
      * @param array $bag
      * @return stdClass|null
      */
     public static function find_automap_user(stdClass $idp, array $bag): ?stdClass {
-        global $DB;
+        global $DB, $CFG;
 
         $attributes = attribute::get_usermapping_for_idp($idp->id);
         if (!$attributes) {
@@ -788,6 +789,12 @@ final class login {
             'NOT EXISTS (SELECT 1 FROM {auth_musaml_user} m WHERE m.userid = u.id)',
         ];
         $params = ['auth' => 'musaml'];
+        $admins = array_filter(array_map('intval', explode(',', (string)$CFG->siteadmins)));
+        if ($admins) {
+            [$notadmin, $adminparams] = $DB->get_in_or_equal($admins, SQL_PARAMS_NAMED, 'admin', false);
+            $wheres[] = "u.id $notadmin";
+            $params += $adminparams;
+        }
         $joins = '';
         $i = 0;
 

@@ -1148,6 +1148,22 @@ final class login_test extends \advanced_testcase {
         $this->assertSame($match->id, login::resolve_user($idp, 'guid-1', [])->id);
     }
 
+    public function test_automap_skips_site_admins(): void {
+        global $CFG;
+        saml::regenerate_sp_certificate();
+        $idp = $this->get_generator()->create_idp(['mapattr' => 'UserID', 'automap' => 1]);
+        attribute::create((object)['idpid' => $idp->id, 'idpattr' => 'Email', 'userfield' => 'email',
+            'sync' => attribute::SYNC_ONLOGIN, 'usermapping' => 1]);
+        $admin = $this->getDataGenerator()->create_user(['auth' => 'musaml', 'email' => 'boss@example.com']);
+        $bag = ['Email' => ['boss@example.com']];
+        $this->assertSame($admin->id, login::find_automap_user($idp, $bag)->id);
+
+        $CFG->siteadmins .= ',' . $admin->id;
+        $this->assertNull(login::find_automap_user($idp, $bag), 'site administrators are mapped by hand');
+        $this->assertNull(login::resolve_user($idp, 'guid-boss', $bag));
+        $this->assertNull(\auth_musaml\local\mapping::fetch_by_guid($idp->id, 'guid-boss'));
+    }
+
     public function test_automap_requires_all_attributes_and_uniqueness(): void {
         saml::regenerate_sp_certificate();
         $gen = $this->get_generator();
