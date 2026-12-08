@@ -473,6 +473,14 @@ final class login_test extends \advanced_testcase {
 
         $this->assertNull(login::get_logout_response_idp($this->create_logout_response('https://other', 'Success', null, null)));
         $this->assertNull(login::get_logout_response_idp(base64_encode('nonsense')));
+
+        // A valid message that expands beyond the limit is not read at all.
+        $xml = base64_decode($this->create_logout_response($idp->entityid, 'Success', null, null));
+        $this->assertSame($idp->id, login::get_logout_response_idp(base64_encode(gzdeflate($xml)))->id);
+        $padding = '<!--' . str_repeat(' ', 2 * login::MESSAGE_MAXSIZE) . '-->';
+        $bomb = base64_encode(gzdeflate(str_replace('<saml:Issuer>', $padding . '<saml:Issuer>', $xml)));
+        $this->assertLessThan(10000, strlen($bomb));
+        $this->assertNull(login::get_logout_response_idp($bomb));
         $this->assertNull(login::get_logout_response_idp('***'));
     }
 

@@ -48,6 +48,9 @@ final class login {
     /** @var string parameter with the token of the pending login in the redirect from the ACS endpoint */
     public const PARAM_TOKEN = 'token';
 
+    /** @var int largest SAML message accepted after decompression, real messages have a few KB */
+    public const MESSAGE_MAXSIZE = 1024 * 1024;
+
     /** @var string login page parameter that turns automatic SSO redirect off */
     public const PARAM_AUTOLOGIN = 'musaml';
 
@@ -1139,7 +1142,8 @@ final class login {
         if ($decoded === false || $decoded === '') {
             return null;
         }
-        $inflated = @gzinflate($decoded);
+        // Compressed data may expand a thousand times, the size is limited before any memory runs out.
+        $inflated = @gzinflate($decoded, self::MESSAGE_MAXSIZE);
         $xml = $inflated === false ? $decoded : $inflated;
         try {
             $dom = @\OneLogin\Saml2\Utils::loadXML(new \DOMDocument(), $xml);
