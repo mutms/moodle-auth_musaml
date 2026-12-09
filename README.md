@@ -1,7 +1,10 @@
 # MuTMS SAML authentication for Moodle™ LMS
 
-Users log in to Moodle through a SAML 2.0 identity provider, such as Google Workspace,
-Keycloak or Okta.
+[![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fauth_musaml)](https://mdlshield.com/plugins/auth_musaml) ![Moodle Plugin CI](https://github.com/mutms/moodle-auth_musaml/actions/workflows/moodle-ci.yml/badge.svg) [![camp](https://camp-registry.org/badge/auth_musaml.svg)](https://camp-registry.org/plugin/auth_musaml.html)
+
+Users log in to Moodle through SAML 2.0 identity providers, such as Google Workspace,
+Keycloak, Microsoft Entra ID, Okta or Zitadel.
+Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for Moodle™ LMS.
 
 ## Features
 
@@ -63,6 +66,8 @@ for it and the quirks to expect. Anything else uses the generic provider.
   but you get a warning.
 - **Automatic login** skips the login page when there is only one identity provider. A
   failed login always returns to the normal login page.
+- **Single logout** ends the session at the identity provider too, when the provider
+  supports it and its metadata has a logout URL.
 
 ## Security
 
