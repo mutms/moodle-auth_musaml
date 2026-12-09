@@ -12,7 +12,9 @@ Feature: SAML identity provider management
       | curlsecurityallowedport  | |
 
   Scenario: Admin adds an identity provider from metadata with provider detection
-    Given I log in as "admin"
+    # Metadata URLs must be https.
+    Given the test site uses https
+    And I log in as "admin"
     And I am on the "auth_musaml > Identity providers" page
     And I should see "No identity providers have been added yet"
     When I press "Add identity provider"

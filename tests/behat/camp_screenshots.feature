@@ -3,7 +3,9 @@ Feature: SAML authentication camp registry screenshots
   Set MUTMS_CAMP_SCREENSHOTS environment variable when running behat to update screenshots in .camp/screenshots/.
 
   Background:
-    Given site is prepared for documentation screenshots
+    # Metadata URLs must be https.
+    Given the test site uses https
+    And site is prepared for documentation screenshots
     And the auth_musaml service provider certificate exists
     # Fixtures are downloaded from the test site itself, which is usually a private address on a non-standard port.
     And the following config values are set as admin:

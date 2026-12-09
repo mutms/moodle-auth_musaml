@@ -215,6 +215,18 @@ final class behat_auth_musaml extends behat_base {
     }
 
     /**
+     * Skip the scenario when the test site is not on https.
+     *
+     * @Given the test site uses https
+     */
+    public function the_test_site_uses_https(): void {
+        global $CFG;
+        if (!str_starts_with($CFG->wwwroot, 'https://')) {
+            throw new \Moodle\BehatExtension\Exception\SkippedException('The test site does not use https');
+        }
+    }
+
+    /**
      * Fill a field with the URL of a metadata fixture served by the test site.
      *
      * @When I set the muform field :field to the auth_musaml fixture :fixture URL
