@@ -21,6 +21,7 @@
 namespace auth_musaml\phpunit\local\provider;
 
 use auth_musaml\local\provider\adfs;
+use auth_musaml\local\provider\authgear;
 use auth_musaml\local\provider\base;
 use auth_musaml\local\provider\entra;
 use auth_musaml\local\provider\generic;
@@ -134,6 +135,7 @@ final class provider_test extends \advanced_testcase {
             'okta entity' => [okta::class, 'http://www.okta.com/exk1fa', ''],
             'okta host' => [okta::class, 'urn:example', 'https://example.okta.com/app/example/exk1fa/sso/saml'],
             'google' => [google::class, 'https://accounts.google.com/o/saml2?idpid=C01', ''],
+            'authgear login url' => [authgear::class, 'urn:mpd.localhost', 'https://mpd.authgear.cloud/saml2/login/moodle'],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
     }
@@ -150,6 +152,7 @@ final class provider_test extends \advanced_testcase {
             'keycloak' => ['keycloak_metadata.xml', keycloak::class, 'https://keycloak.example.com/realms/master', true],
             'okta' => ['okta_metadata.xml', okta::class, 'http://www.okta.com/exkEXAMPLE0000000000', true],
             'google' => ['google_metadata.xml', google::class, 'https://accounts.google.com/o/saml2?idpid=C00example', false],
+            'authgear' => ['authgear_metadata.xml', authgear::class, 'https://authgear.example.com', true],
         ];
     }
 
@@ -199,7 +202,7 @@ final class provider_test extends \advanced_testcase {
 
     public function test_known_products_are_registered(): void {
         $menu = base::get_menu();
-        foreach (['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google'] as $type) {
+        foreach (['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear'] as $type) {
             $this->assertArrayHasKey($type, $menu);
             $this->assertNotEmpty($menu[$type]);
         }
@@ -250,6 +253,18 @@ final class provider_test extends \advanced_testcase {
 
         $this->assertSame($settings, entra::adjust_settings($settings, $idp));
         $this->assertSame($settings, okta::adjust_settings($settings, $idp));
+        // Authgear always accepts the unspecified NameID format, nothing to request.
+        $this->assertSame($settings, authgear::adjust_settings($settings, $idp));
+    }
+
+    public function test_authgear_maps_users_on_sub(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/authgear_metadata.xml');
+        $defaults = authgear::get_form_defaults(saml::parse_idp_metadata($xml));
+
+        // The NameID may be the email address or the phone number, sub is always the user id.
+        $this->assertSame('sub', $defaults['mapattr']);
+        $this->assertSame('Authgear', $defaults['name']);
+        $this->assertSame(['username', 'email', 'firstName', 'lastName'], array_column($defaults['attributes'], 0));
     }
 
     public function test_slo_support(): void {
@@ -258,6 +273,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(adfs::supports_slo());
         $this->assertTrue(keycloak::supports_slo());
         $this->assertTrue(okta::supports_slo());
+        $this->assertTrue(authgear::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }

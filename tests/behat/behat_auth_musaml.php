@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 // The `tests/classes` autoloader of core only runs under PHPUnit, Behat needs the files.
 require_once(__DIR__ . '/../classes/zitadel_client.php');
 require_once(__DIR__ . '/../classes/keycloak_client.php');
+require_once(__DIR__ . '/../classes/authgear_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -127,6 +128,67 @@ final class behat_auth_musaml extends behat_base {
         $this->getSession()->visit(\auth_musaml\tests\keycloak_client::get_logout_url());
         $this->execute('behat_general::wait_until_the_page_is_ready');
         $this->execute('behat_general::i_click_on', ['#kc-logout', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Add the Authgear test instance as an IDP, or skip the scenario.
+     *
+     * The service provider of this site is registered in Authgear beforehand, see
+     * docs/providers/authgear.md.
+     *
+     * @Given the auth_musaml Authgear test identity provider :name exists
+     * @param string $name
+     */
+    public function authgear_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\authgear_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_AUTHGEAR_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        set_config('curlsecurityblockedhosts', '');
+
+        $metadataurl = \auth_musaml\tests\authgear_client::get_metadata_url();
+        $metadata = \auth_musaml\local\idp::load_metadata($metadataurl);
+        $providerclass = \auth_musaml\local\provider\base::detect_class($metadata);
+        $defaults = $providerclass::get_form_defaults($metadata);
+        \auth_musaml\local\idp::create((object)[
+            'provider' => $providerclass::get_type(),
+            'metadataurl' => $metadataurl,
+            'name' => $name,
+            'enabled' => 1,
+            'mapattr' => $defaults['mapattr'],
+            'attrsimple' => $defaults['attrsimple'],
+            'metadata' => $metadata,
+            'attributes' => $defaults['attributes'],
+        ]);
+    }
+
+    /**
+     * Log in on the Authgear login page as the test user.
+     *
+     * @When I log in to Authgear as the auth_musaml test user
+     */
+    public function authgear_login(): void {
+        // The first page asks for the email address only, the second for the password.
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['q_login_id', TEST_AUTH_MUSAML_AUTHGEAR_USERNAME]);
+        $this->execute('behat_general::i_click_on', ['button.primary-btn[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['x_password', TEST_AUTH_MUSAML_AUTHGEAR_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button.primary-btn[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Sign out on the Authgear logout page, Authgear then sends a logout request to every service provider.
+     *
+     * @When I log out of Authgear as the auth_musaml test user
+     */
+    public function authgear_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\authgear_client::get_logout_url());
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_general::i_click_on', ['button[value=logout]', 'css_element']);
         $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 

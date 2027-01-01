@@ -6,6 +6,10 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
 ## [Unreleased](https://github.com/mutms/moodle-auth_musaml/compare/v5.3.2.01...MOODLE_503_DEV)
 
+### Added
+
+- Authgear provider
+
 ### Security
 
 - Updated composer dependencies to latest releases

@@ -45,6 +45,7 @@ Change these only with the maintainer.
 | `auth.php`                | auth plugin class      | hooks only, decisions live in `classes/local/`          |
 | `login.php`, `endpoints/` | SAML endpoints         | read params, call a helper, redirect                    |
 | `metadata.php`            | SP metadata            | a published document, not an endpoint                   |
+| `index.php`               | entry page             | redirects to the identity providers page                |
 | `management/*.php`        | admin pages            | one purpose each, muform handlers serve dialog and full page (see tool_mulib AGENTS.md) |
 | `classes/local/`          | domain logic           | never decides access                                    |
 | `classes/local/provider/` | product knowledge      | one class per product, no site data                     |
@@ -52,7 +53,7 @@ Change these only with the maintainer.
 | `classes/output/`         | markup shared by pages | no domain logic, no access decisions                    |
 | `classes/external/`       | web services           | check a capability, never `moodle/site:config`          |
 | `vendor/`                 | php-saml and its deps  | never edit, update with composer                        |
-| `tests/behat/`            | three features         | the Zitadel and Keycloak ones need a real server        |
+| `tests/behat/`            | feature files          | the Zitadel, Keycloak and Authgear ones need a real server |
 
 ## Rules that are not visible from the structure
 
@@ -143,6 +144,11 @@ client and one user in it, so parallel sites never collide. Without the constant
 tests are skipped. The Behat feature is tagged `@auth_musaml_keycloak` and covers a login
 and single logout started on either side, which Keycloak accepts and Zitadel does not.
 
+`tests/classes/authgear_client.php` only reads the metadata of a real Authgear, its service
+providers live in a configuration the tests cannot reach. The site and the user are registered beforehand and four
+`TEST_AUTH_MUSAML_AUTHGEAR_*` constants name them, see `docs/providers/authgear.md`. The
+Behat feature is tagged `@auth_musaml_authgear`.
+
 ## External libraries
 
 `vendor/composer.json` requires stable php-saml releases, xmlseclibs, phpseclib and the
@@ -161,7 +167,7 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 ## Still to do
 
 - Verify the entra and adfs provider classes against real services and store their
-  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google and Okta are done.
+  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta and Authgear are done.
 - Exercise a non-empty username prefix end to end.
 
 ## Do not

@@ -219,6 +219,7 @@ $string['privacy:metadata:auth_musaml_user:timecreated'] = 'Data de criação do
 $string['privacy:metadata:auth_musaml_user:userid'] = 'Utilizador do Moodle';
 $string['privacy:metadata:authsubsystem'] = 'O módulo autentica os utilizadores através do subsistema de autenticação.';
 $string['provider_adfs'] = 'Active Directory Federation Services';
+$string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Detetar a partir dos metadados';
 $string['provider_entra'] = 'Microsoft Entra ID';
 $string['provider_generic'] = 'SAML 2.0 genérico';
