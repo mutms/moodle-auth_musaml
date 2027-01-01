@@ -35,6 +35,9 @@ Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for M
 5. Check the **Attributes** tab. One attribute must hold the permanent user id.
 6. Use **Test login** to see what the identity provider sends. Nobody is logged in.
 
+The same steps in more detail, with a guide for each product, are in
+[Setting up an identity provider](docs/providers/README.md).
+
 ## Mapping users
 
 A user can be mapped to an identity provider account in four ways:
@@ -56,8 +59,20 @@ services use the same capability.
 
 ## Identity providers
 
-One page per product in [docs/providers](docs/providers), with what the plugin sets
-for it and the quirks to expect. Anything else uses the generic provider.
+Start with [Setting up an identity provider](docs/providers/README.md), the Moodle side is
+the same for every product. Then follow the guide of your product:
+
+- [Active Directory Federation Services](docs/providers/adfs.md)
+- [authentik](docs/providers/authentik.md)
+- [Authgear](docs/providers/authgear.md)
+- [Google Workspace](docs/providers/google.md)
+- [Keycloak](docs/providers/keycloak.md)
+- [Microsoft Entra ID](docs/providers/entra.md)
+- [Okta](docs/providers/okta.md)
+- [Zitadel](docs/providers/zitadel.md)
+- [Any other SAML 2.0 identity provider](docs/providers/generic.md)
+
+The plugin recognises these products from their metadata and fills in the usual settings.
 
 ## Good to know
 

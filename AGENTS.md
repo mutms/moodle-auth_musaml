@@ -49,7 +49,7 @@ Change these only with the maintainer.
 | `management/*.php`        | admin pages            | one purpose each, muform handlers serve dialog and full page (see tool_mulib AGENTS.md) |
 | `classes/local/`          | domain logic           | never decides access                                    |
 | `classes/local/provider/` | product knowledge      | one class per product, no site data                     |
-| `docs/providers/`         | product setup notes    | one page per provider class, quirks and why             |
+| `docs/providers/`         | setup guides           | `README.md` the Moodle side, one page per provider class: steps for site admins, then developer notes |
 | `classes/output/`         | markup shared by pages | no domain logic, no access decisions                    |
 | `classes/external/`       | web services           | check a capability, never `moodle/site:config`          |
 | `vendor/`                 | php-saml and its deps  | never edit, update with composer                        |
@@ -75,8 +75,10 @@ Change these only with the maintainer.
 - Every page states its access first: `require_login()`, then `require_capability()`, then
   the page setup. The check is repeated even when `admin_externalpage_setup()` or
   `idp::setup_page()` would enforce it, so a reviewer sees it at the top of the file.
-- A provider class and its page in `docs/providers/` change together, the page says
-  what the class does, what to set in the product, and which quirk each tweak answers.
+- A provider class and its page in `docs/providers/` change together. The page opens with
+  numbered steps for a site administrator in the words of the product UI, then "Good to
+  know" in plain words, then "For developers": what the class does and which quirk each
+  tweak answers. `docs/providers/README.md` holds the Moodle steps every guide links to.
   A fix every site of one product needs belongs in its provider class, not in custom
   library settings.
 - Strings live in `lang/en` and `lang/cs` in alphabetical order; add both. Translations follow

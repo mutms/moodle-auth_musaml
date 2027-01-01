@@ -1,68 +1,89 @@
 # authentik
 
-Class `auth_musaml\local\provider\authentik`, verified against authentik 2026.11.1.
+Log in to Moodle with accounts from [authentik](https://goauthentik.io/). Tested with
+authentik 2026.11.
 
-Metadata URL: `https://<host>/api/v3/providers/saml/<provider id>/metadata/?download`,
-see below.
-
-## What the class does
-
-- Detects authentik from the SSO URL `.../application/saml/<slug>/`. The entity ID can be
-  overridden, the SSO URL cannot.
-- Uses the `http://schemas.goauthentik.io/2021/02/saml/uid` attribute as the user id.
-- Prefills the username, email, given name and surname mappings.
-- Splits the full name into a given name and a surname when authentik sends neither, see
-  below.
+Start with **Prepare Moodle** in [Setting up an identity provider](README.md), then come
+back here.
 
 ## In authentik
 
-1. Applications, Providers, **New Provider**, **SAML Provider from Metadata**. Give it a
-   name, the implicit consent authorization flow, the `default-invalidation-flow`
-   invalidation flow, and the service provider metadata downloaded from the
-   **Identity providers** page of this plugin.
-2. Edit the new provider:
-   - Logout Method: **Front-channel native**
-   - tick **Sign logout requests** and **Sign logout response**
-3. Applications, Applications, Create, and select the provider.
-4. Optional, for exact names: add two SAML property mappings, with the expressions the
-   [authentik documentation](https://docs.goauthentik.io/add-secure-apps/providers/saml/#custom-saml-property-mappings)
-   gives, and add them to the provider:
+Log in to the authentik **Admin interface**.
 
-   | SAML attribute name                                              | Expression                               |
-   |------------------------------------------------------------------|------------------------------------------|
-   | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname` | `return request.user.name.split(" ", 1)[0]` |
-   | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname`   | `return request.user.name.rsplit(" ", 1)[-1]` |
+### 1. Create the provider
 
-5. On the provider page, copy the URL of the **Download** metadata button, see below.
+1. On the Moodle **Identity providers** page, press **Download** next to **Service
+   provider metadata** and keep the file.
+2. In authentik go to **Applications > Providers** and press **New Provider**.
+3. Choose **SAML Provider from Metadata** and press **Next**.
+4. Fill in:
+   - **Name**: for example `Moodle`
+   - **Authorization flow**: `default-provider-authorization-implicit-consent`
+   - **Invalidation flow**: `default-invalidation-flow`
+   - **Metadata**: the file from step 1
+5. Press **Finish**.
 
-## Quirks
+### 2. Turn on logout
 
-**The metadata link redirects.** The metadata URL of an application,
-`/application/saml/<slug>/metadata/`, redirects to the API URL of its provider. The plugin
-refuses redirected metadata, so paste the final `/api/v3/providers/saml/<id>/metadata/?download`
-address. It changes when the provider is deleted and created again.
+1. Open the new provider and press **Edit**.
+2. Set **Logout Method** to **Front-channel native**.
+3. Tick **Sign logout requests** and **Sign logout response**.
+4. Press **Update**.
 
-**Only the full name is sent.** The built-in property mappings send the name as one
-string, and accounts cannot be created without a first name. When neither a given name
-nor a surname attribute arrives, the class takes the first word of the full name as the
-given name and the rest as the surname, so "Jan van der Berg" becomes Jan and
-van der Berg. A single word is a given name only. Sites with their own mappings get their
-values, the class never splits then.
+### 3. Create the application
 
-**Logout needs three changes.** With the defaults a Moodle logout ends the Moodle session
-only: the `default-provider-invalidation-flow` keeps the authentik session, the iframe
-logout method leaves the browser on authentik, and logout messages are not signed, which
-the plugin rejects. The settings in steps 1 and 2 make single logout work in both
-directions.
+1. Go to **Applications > Applications** and press **Create**.
+2. Give it a name, for example `Moodle`, and choose the provider from step 1.
+3. Press **Create**.
 
-Assertions are encrypted with AES256-GCM when the metadata offers an encryption
-certificate, the plugin accepts them.
+### 4. Find the metadata URL
 
-## More information
+Moodle needs this address, with the number of your provider:
 
-- [SAML provider](https://docs.goauthentik.io/add-secure-apps/providers/saml/), property
-  mappings and the name split expressions.
-- [Create a SAML provider](https://docs.goauthentik.io/add-secure-apps/providers/saml/create-saml-provider/),
-  including the import from service provider metadata.
-- [SAML single logout](https://docs.goauthentik.io/add-secure-apps/providers/saml/saml_single_logout/)
-  and [choosing the logout behaviour](https://docs.goauthentik.io/add-secure-apps/providers/single-logout/#choose-the-logout-behavior-for-a-provider).
+```
+https://<authentik>/api/v3/providers/saml/<number>/metadata/?download
+```
+
+The number is at the end of the browser address while the provider page is open, for
+example `.../if/admin/#/core/providers/6`.
+
+Continue with **Add the identity provider to Moodle** in
+[Setting up an identity provider](README.md) and paste this URL.
+
+## Good to know
+
+- **Not the Copy download URL button.** It copies a link that only forwards to the address
+  above, and Moodle does not follow forwarding links. If you paste it anyway, Moodle shows
+  the right address in its error message.
+- **Names.** authentik sends the full name only. Moodle uses the first word as the first
+  name and the rest as the last name, so "Jan van der Berg" becomes Jan and van der Berg.
+  To send exact names, add two property mappings as described in
+  [Custom SAML property mappings](https://docs.goauthentik.io/add-secure-apps/providers/saml/#custom-saml-property-mappings)
+  and add them to the provider. Moodle then uses them instead.
+- **Logout.** Without step 2 and the `default-invalidation-flow`, logging out of Moodle
+  leaves people logged in to authentik.
+- **Recreated provider.** The number in the metadata URL changes. Update the **Metadata
+  URL** of the identity provider in Moodle.
+
+More in the authentik documentation:
+[SAML provider](https://docs.goauthentik.io/add-secure-apps/providers/saml/),
+[create a SAML provider](https://docs.goauthentik.io/add-secure-apps/providers/saml/create-saml-provider/),
+[SAML single logout](https://docs.goauthentik.io/add-secure-apps/providers/saml/saml_single_logout/).
+
+## For developers
+
+Class `auth_musaml\local\provider\authentik`:
+
+- Detects authentik from the SSO URL `.../application/saml/<slug>/`, the entity ID can be
+  overridden.
+- Maps users on `http://schemas.goauthentik.io/2021/02/saml/uid`. The default NameID is a
+  permanent hash too, but a provider setting can replace it with anything.
+- Prefills the authentik username, the email address and the WS-Federation `givenname`
+  and `surname` claims.
+- `filter_attributes()` splits the `name` claim when neither `givenname` nor `surname`
+  arrived. A site that maps either of them gets its own values.
+- Defaults that break Moodle logout: `default-provider-invalidation-flow` keeps the
+  authentik session, the iframe logout method leaves the browser on authentik, and
+  unsigned logout messages are rejected by the plugin.
+- Assertions are encrypted with AES256-GCM when the service provider metadata offers an
+  encryption certificate, the plugin accepts them.

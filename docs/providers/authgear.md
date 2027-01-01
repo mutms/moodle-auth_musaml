@@ -1,30 +1,38 @@
 # Authgear
 
-Class `auth_musaml\local\provider\authgear`, verified against the open source Authgear
-server 2026-12-24.0.
+Log in to Moodle with [Authgear](https://www.authgear.com/) accounts. Tested with the open
+source Authgear server 2026-12-24.0.
 
-Metadata URL: `https://<host>/saml2/metadata/<client_id>`, one per application.
+Start with **Prepare Moodle** in [Setting up an identity provider](README.md), then come
+back here.
 
-## What the class does
+## In the Authgear portal
 
-- Detects Authgear from the SSO URL `.../saml2/login/<client_id>`. The entity ID is
-  configurable and defaults to `urn:<app id>.localhost`, so it says nothing.
-- Uses the `sub` attribute as the user id, it is permanent and always sent.
-- Prefills `username`, `email`, `firstName` and `lastName` mappings.
+### 1. Create the application
 
-## In Authgear
+1. Go to **Applications** and add a new application.
+2. Turn on **SAML 2.0** for it. The client ID of the application is the last part of every
+   SAML address, you need it in step 4.
 
-1. Create an application and turn SAML 2.0 on for it, the client ID of the application
-   is the last part of every SAML URL.
-2. Give it the service provider metadata, or set the values by hand:
-   - Assertion consumer service URL: `https://<site>/auth/musaml/endpoints/acs.php`
-   - Audience: the entity ID, `https://<site>/auth/musaml/metadata.php`
-   - Single logout: enabled, callback URL `https://<site>/auth/musaml/endpoints/sls.php`,
-     HTTP-Redirect binding
-   - NameID format: unspecified, NameID attribute: user ID
-3. Define the attributes. The SAML form has no place for them, they go in the project
-   configuration: Advanced, Edit Config, then under the `saml.service_providers` entry with
-   the `client_id` of the application add:
+### 2. Enter the Moodle addresses
+
+Upload the **Service provider metadata** from the Moodle **Identity providers** page, or
+fill in the values by hand:
+
+- **Assertion consumer service URL**: `https://<moodle>/auth/musaml/endpoints/acs.php`
+- **Audience**: `https://<moodle>/auth/musaml/metadata.php`
+- **Single logout**: enabled, callback URL
+  `https://<moodle>/auth/musaml/endpoints/sls.php`, HTTP-Redirect binding
+- **NameID format**: unspecified, **NameID attribute**: user ID
+
+### 3. Send names and email addresses
+
+The SAML form has no place for this, it goes in the project configuration:
+
+1. Go to **Advanced > Edit Config** and copy the whole content somewhere safe first. The
+   portal warns that a broken configuration can take the project down.
+2. Find the `saml.service_providers` entry with the `client_id` of your application and
+   add to it:
 
    ```yaml
    attributes:
@@ -44,34 +52,46 @@ Metadata URL: `https://<host>/saml2/metadata/<client_id>`, one per application.
          to: {saml_attribute: lastName}
    ```
 
-   The portal warns that a broken configuration can take the project down, copy the
-   content before editing. Self-hosted servers read the same YAML from `authgear.yaml`.
+3. Save.
 
-## Quirks
+Self-hosted servers read the same YAML from `authgear.yaml`.
 
-**Attributes are off by default.** Without the configuration above Authgear sends the
-`sub` attribute and the NameID only. That is enough to log in mapped users, but not to
-create accounts automatically or to synchronise names.
+### 4. The metadata URL
 
-**The NameID is not always the user id.** The application may send the email address or
-the phone number as NameID, both change. `sub` is the user id whatever the NameID is.
+```
+https://<authgear>/saml2/metadata/<client_id>
+```
 
-**Only two NameID formats exist.** Unspecified and email address, there is no persistent
-format. The unspecified format the plugin requests is always accepted.
+Continue with **Add the identity provider to Moodle** in
+[Setting up an identity provider](README.md) and paste this URL.
 
-Single logout works in both directions.
+## Good to know
 
-## More information
+- **Without step 3** people who already have a Moodle account can log in, but Moodle
+  cannot create new accounts or update names.
+- **Logout** works both ways, from Moodle and from Authgear.
 
-- [Single Sign-on with SAML](https://docs.authgear.com/get-started/single-sign-on-with-saml),
-  the Authgear guide for setting up an application in the portal.
-- [User profile](https://docs.authgear.com/integration/user-profiles/user-profile), the
-  fields a mapping can point to, such as `/email`, `/given_name` and `/family_name`.
-- [SAML specification](https://github.com/authgear/authgear-server/blob/main/docs/specs/saml.md)
-  of the Authgear server, the complete reference for NameID, attributes, templates and
+More in the Authgear documentation:
+[Single Sign-on with SAML](https://docs.authgear.com/get-started/single-sign-on-with-saml),
+[User profile](https://docs.authgear.com/integration/user-profiles/user-profile), the
+fields a mapping can point to, such as `/email`, `/given_name` and `/family_name`.
+
+## For developers
+
+Class `auth_musaml\local\provider\authgear`:
+
+- Detects Authgear from the SSO URL `.../saml2/login/<client_id>`. The entity ID is
+  configurable and defaults to `urn:<app id>.localhost`, so it says nothing.
+- Maps users on the `sub` attribute, it is permanent and always sent. The NameID may be
+  the email address or the phone number, both change.
+- Prefills `username`, `email`, `firstName` and `lastName` mappings.
+- Only the unspecified and email address NameID formats exist, no persistent one. The
+  unspecified format the plugin requests is always accepted.
+- The [SAML specification](https://github.com/authgear/authgear-server/blob/main/docs/specs/saml.md)
+  of the Authgear server is the complete reference for NameID, attributes, templates and
   single logout.
 
-## Automated tests
+### Automated tests
 
 Authgear keeps service providers in its project configuration, which the tests cannot
 reach, so they cannot register this site themselves. Register the test site and a user first. In an
