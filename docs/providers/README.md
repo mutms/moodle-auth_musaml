@@ -7,6 +7,7 @@ linked in the table, says what to set up on its side.
 | Identity provider | musaml documentation |
 |---|---|
 | [Active Directory Federation Services](https://learn.microsoft.com/windows-server/identity/ad-fs/ad-fs-overview) | [adfs.md](adfs.md) |
+| [Apereo CAS](https://apereo.github.io/cas/) | [cas.md](cas.md) |
 | [authentik](https://goauthentik.io/) | [authentik.md](authentik.md) |
 | [Authgear](https://www.authgear.com/) | [authgear.md](authgear.md) |
 | [Google Workspace](https://workspace.google.com/) | [google.md](google.md) |

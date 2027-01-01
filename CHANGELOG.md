@@ -8,6 +8,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
 ### Added
 
+- Apereo CAS provider
 - Authgear provider
 - authentik provider
 - Shibboleth provider

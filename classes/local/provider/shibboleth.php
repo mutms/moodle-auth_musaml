@@ -50,7 +50,8 @@ final class shibboleth extends base {
         if (preg_match('#^https://[^/]+/idp/shibboleth$#', $metadata['entityid'] ?? '')) {
             return true;
         }
-        return str_contains($metadata['ssourl'] ?? '', '/idp/profile/SAML2/');
+        // Apereo CAS copies the endpoint paths.
+        return str_contains($metadata['ssourl'] ?? '', '/idp/profile/SAML2/') && !cas::detect($metadata);
     }
 
     #[\Override]

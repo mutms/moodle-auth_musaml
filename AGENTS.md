@@ -156,11 +156,13 @@ every test site gets its own provider and application, with the built-in propert
 only, so the name split is tested too. `TEST_AUTH_MUSAML_AUTHENTIK_URL` and `_TOKEN`, Behat
 tag `@auth_musaml_authentik`.
 
-Shibboleth and SimpleSAMLphp have no API. Their clients only name the IdP and an existing
-user, `TEST_AUTH_MUSAML_SHIBBOLETH_*` and `TEST_AUTH_MUSAML_SIMPLESAMLPHP_*`, and the IdP
-must fetch the metadata of the test site live: every scenario regenerates the service
-provider certificate. The mpd services do that, see the provider pages. Behat tags
-`@auth_musaml_shibboleth` and `@auth_musaml_simplesamlphp`.
+Shibboleth, SimpleSAMLphp and CAS have no API. Their clients only name the IdP and an
+existing user, `TEST_AUTH_MUSAML_SHIBBOLETH_*`, `TEST_AUTH_MUSAML_SIMPLESAMLPHP_*` and
+`TEST_AUTH_MUSAML_CAS_*`, and the IdP must fetch the metadata of the test site live: every
+scenario regenerates the service provider certificate. The mpd services do that, see the
+provider pages. Behat tags `@auth_musaml_shibboleth`, `@auth_musaml_simplesamlphp` and
+`@auth_musaml_cas`. CAS cannot end the Moodle session from its side, so its feature has no
+IdP-initiated logout scenario.
 
 A step that adds a test IdP regenerates the service provider certificate before the IdP
 sees the metadata, never after.
@@ -184,7 +186,7 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 
 - Verify the entra and adfs provider classes against real services and store their
   metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear,
-  authentik, Shibboleth and SimpleSAMLphp are done.
+  authentik, Shibboleth, SimpleSAMLphp and Apereo CAS are done.
 - Exercise a non-empty username prefix end to end.
 - Check each new php-saml release for
   [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption

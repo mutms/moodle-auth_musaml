@@ -30,6 +30,7 @@ require_once(__DIR__ . '/../classes/authgear_client.php');
 require_once(__DIR__ . '/../classes/authentik_client.php');
 require_once(__DIR__ . '/../classes/shibboleth_client.php');
 require_once(__DIR__ . '/../classes/simplesamlphp_client.php');
+require_once(__DIR__ . '/../classes/cas_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -337,6 +338,37 @@ final class behat_auth_musaml extends behat_base {
      */
     public function simplesamlphp_logout(): void {
         $this->getSession()->visit(\auth_musaml\tests\simplesamlphp_client::get_logout_url());
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Add the Apereo CAS test IdP, or skip the scenario.
+     *
+     * The metadata URL of this site is registered in the IdP beforehand, see
+     * docs/providers/cas.md.
+     *
+     * @Given the auth_musaml CAS test identity provider :name exists
+     * @param string $name
+     */
+    public function cas_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\cas_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_CAS_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\cas_client::get_metadata_url());
+    }
+
+    /**
+     * Log in on the CAS login page as the test user.
+     *
+     * @When I log in to CAS as the auth_musaml test user
+     */
+    public function cas_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['username', TEST_AUTH_MUSAML_CAS_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['password', TEST_AUTH_MUSAML_CAS_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
         $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 

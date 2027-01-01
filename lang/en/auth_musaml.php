@@ -218,6 +218,7 @@ $string['provider_adfs'] = 'Active Directory Federation Services';
 $string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Detect from metadata';
+$string['provider_cas'] = 'Apereo CAS';
 $string['provider_entra'] = 'Microsoft Entra ID';
 $string['provider_generic'] = 'Generic SAML 2.0';
 $string['provider_google'] = 'Google Workspace';

@@ -24,6 +24,7 @@ use auth_musaml\local\provider\adfs;
 use auth_musaml\local\provider\authentik;
 use auth_musaml\local\provider\authgear;
 use auth_musaml\local\provider\base;
+use auth_musaml\local\provider\cas;
 use auth_musaml\local\provider\entra;
 use auth_musaml\local\provider\generic;
 use auth_musaml\local\provider\google;
@@ -150,6 +151,9 @@ final class provider_test extends \advanced_testcase {
             'simplesamlphp 1' => [
                 simplesamlphp::class, 'urn:example', 'https://idp.example.org/simplesaml/saml2/idp/SSOService.php',
             ],
+            'cas endpoint' => [
+                cas::class, 'https://login.example.edu/cas/idp', 'https://login.example.edu/cas/idp/profile/SAML2/Redirect/SSO',
+            ],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
     }
@@ -175,6 +179,7 @@ final class provider_test extends \advanced_testcase {
                 'https://idp.example.org/simplesaml/module.php/saml/idp/metadata', true,
             ],
             'shibboleth' => ['shibboleth_metadata.xml', shibboleth::class, 'https://idp.example.org/idp/shibboleth', true],
+            'cas' => ['cas_metadata.xml', cas::class, 'https://idp.example.org/cas/idp', true],
         ];
     }
 
@@ -226,7 +231,7 @@ final class provider_test extends \advanced_testcase {
         $menu = base::get_menu();
         $types = [
             'generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth',
-            'simplesamlphp',
+            'simplesamlphp', 'cas',
         ];
         foreach ($types as $type) {
             $this->assertArrayHasKey($type, $menu);
@@ -367,6 +372,23 @@ final class provider_test extends \advanced_testcase {
         );
     }
 
+    public function test_cas_maps_users_on_subject_id(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/cas_metadata.xml');
+        $metadata = saml::parse_idp_metadata($xml);
+
+        // The endpoints copy the Shibboleth paths, the /cas prefix tells them apart.
+        $this->assertSame('https://idp.example.org/cas/idp/profile/SAML2/Redirect/SSO', $metadata['ssourl']);
+        $this->assertSame('https://idp.example.org/cas/idp/profile/SAML2/Redirect/SLO', $metadata['slourl']);
+        $this->assertFalse(shibboleth::detect($metadata));
+
+        $defaults = cas::get_form_defaults($metadata);
+        $this->assertSame(shibboleth::SUBJECTID, $defaults['mapattr']);
+        $this->assertSame(
+            [shibboleth::EPPN, shibboleth::MAIL, shibboleth::GIVENNAME, shibboleth::SURNAME],
+            array_column($defaults['attributes'], 0)
+        );
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -377,6 +399,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(authentik::supports_slo());
         $this->assertTrue(shibboleth::supports_slo());
         $this->assertTrue(simplesamlphp::supports_slo());
+        $this->assertTrue(cas::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }
