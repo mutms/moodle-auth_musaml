@@ -105,3 +105,23 @@ Class `auth_musaml\local\provider\shibboleth`:
   Globally") propagates in iframes too, and ends the Moodle session.
 - The mpd `shibboleth` service is a test IdP with a file based configuration, see
   `docs/services/shibboleth.md` in mpd.
+
+### Automated tests
+
+The IdP must know the metadata of the test site, which gets a new certificate in every
+scenario. The mpd `shibboleth` service fetches the metadata of every `https://….mpd.test/`
+site from its entity ID at every login, so nothing needs registering; create the user:
+
+```
+service-shibboleth-admin --user testuser1 'Test-User-Pass1!' shibtester@example.org Shibboleth Tester
+```
+
+The Behat feature checks the name Shibboleth Tester. Then add to `config.php`:
+
+```php
+define('TEST_AUTH_MUSAML_SHIBBOLETH_URL', 'https://shibboleth.example.com');
+define('TEST_AUTH_MUSAML_SHIBBOLETH_USERNAME', 'testuser1');
+define('TEST_AUTH_MUSAML_SHIBBOLETH_PASSWORD', 'Test-User-Pass1!');
+```
+
+PHPUnit reads the metadata only. The Behat feature is tagged `@auth_musaml_shibboleth`.

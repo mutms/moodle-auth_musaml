@@ -228,6 +228,7 @@ $string['provider_google'] = 'Google Workspace';
 $string['provider_keycloak'] = 'Keycloak';
 $string['provider_okta'] = 'Okta';
 $string['provider_shibboleth'] = 'Shibboleth';
+$string['provider_simplesamlphp'] = 'SimpleSAMLphp';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Debug-Protokollierung';
 $string['setting_debug_desc'] = 'Details zu SAML-Anfragen und -Antworten in das PHP-Fehlerprotokoll schreiben. Nicht auf Produktivsystemen aktivieren.';

@@ -228,6 +228,7 @@ $string['provider_google'] = 'Google Workspace';
 $string['provider_keycloak'] = 'Keycloak';
 $string['provider_okta'] = 'Okta';
 $string['provider_shibboleth'] = 'Shibboleth';
+$string['provider_simplesamlphp'] = 'SimpleSAMLphp';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Registo de depuração';
 $string['setting_debug_desc'] = 'Escrever os detalhes dos pedidos e das respostas SAML no registo de erros do PHP. Não ative em sites de produção.';

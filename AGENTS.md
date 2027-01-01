@@ -53,7 +53,7 @@ Change these only with the maintainer.
 | `classes/output/`         | markup shared by pages | no domain logic, no access decisions                    |
 | `classes/external/`       | web services           | check a capability, never `moodle/site:config`          |
 | `vendor/`                 | php-saml and its deps  | never edit, update with composer                        |
-| `tests/behat/`            | feature files          | the Zitadel, Keycloak and Authgear ones need a real server |
+| `tests/behat/`            | feature files          | the `*_login` ones need a real identity provider |
 
 ## Rules that are not visible from the structure
 
@@ -151,6 +151,20 @@ providers live in a configuration the tests cannot reach. The site and the user 
 `TEST_AUTH_MUSAML_AUTHGEAR_*` constants name them, see `docs/providers/authgear.md`. The
 Behat feature is tagged `@auth_musaml_authgear`.
 
+`tests/classes/authentik_client.php` drives authentik over its API like the Keycloak one:
+every test site gets its own provider and application, with the built-in property mappings
+only, so the name split is tested too. `TEST_AUTH_MUSAML_AUTHENTIK_URL` and `_TOKEN`, Behat
+tag `@auth_musaml_authentik`.
+
+Shibboleth and SimpleSAMLphp have no API. Their clients only name the IdP and an existing
+user, `TEST_AUTH_MUSAML_SHIBBOLETH_*` and `TEST_AUTH_MUSAML_SIMPLESAMLPHP_*`, and the IdP
+must fetch the metadata of the test site live: every scenario regenerates the service
+provider certificate. The mpd services do that, see the provider pages. Behat tags
+`@auth_musaml_shibboleth` and `@auth_musaml_simplesamlphp`.
+
+A step that adds a test IdP regenerates the service provider certificate before the IdP
+sees the metadata, never after.
+
 ## External libraries
 
 `vendor/composer.json` requires stable php-saml releases, xmlseclibs, phpseclib and the
@@ -170,7 +184,7 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 
 - Verify the entra and adfs provider classes against real services and store their
   metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear,
-  authentik and Shibboleth are done.
+  authentik, Shibboleth and SimpleSAMLphp are done.
 - Exercise a non-empty username prefix end to end.
 - Check each new php-saml release for
   [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption

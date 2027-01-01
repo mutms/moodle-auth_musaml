@@ -87,3 +87,17 @@ Class `auth_musaml\local\provider\authentik`:
   unsigned logout messages are rejected by the plugin.
 - Assertions are encrypted with AES256-GCM when the service provider metadata offers an
   encryption certificate, the plugin accepts them.
+
+### Automated tests
+
+`tests/classes/authentik_client.php` creates a provider and an application for each test
+site over the API, from the service provider metadata and with the built-in property
+mappings only, and the test user `musamltester`. Add to `config.php` an admin API token:
+
+```php
+define('TEST_AUTH_MUSAML_AUTHENTIK_URL', 'https://authentik.example.com');
+define('TEST_AUTH_MUSAML_AUTHENTIK_TOKEN', '<API token>');
+```
+
+In an [mpd](https://github.com/mutms/mpd) VM the token of the `authentik` service is
+`mpd-authentik-api-token`. The Behat feature is tagged `@auth_musaml_authentik`.

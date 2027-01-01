@@ -27,6 +27,9 @@ require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 require_once(__DIR__ . '/../classes/zitadel_client.php');
 require_once(__DIR__ . '/../classes/keycloak_client.php');
 require_once(__DIR__ . '/../classes/authgear_client.php');
+require_once(__DIR__ . '/../classes/authentik_client.php');
+require_once(__DIR__ . '/../classes/shibboleth_client.php');
+require_once(__DIR__ . '/../classes/simplesamlphp_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -146,9 +149,22 @@ final class behat_auth_musaml extends behat_base {
             throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
         }
         \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\authgear_client::get_metadata_url());
+    }
+
+    /**
+     * Add an IDP from its metadata URL with the defaults of the detected provider class,
+     * the way an administrator does with the form.
+     *
+     * The service provider certificate must exist already, an IDP that imported the
+     * service provider metadata knows that one.
+     *
+     * @param string $name
+     * @param string $metadataurl
+     */
+    private function create_test_idp(string $name, string $metadataurl): void {
         set_config('curlsecurityblockedhosts', '');
 
-        $metadataurl = \auth_musaml\tests\authgear_client::get_metadata_url();
         $metadata = \auth_musaml\local\idp::load_metadata($metadataurl);
         $providerclass = \auth_musaml\local\provider\base::detect_class($metadata);
         $defaults = $providerclass::get_form_defaults($metadata);
@@ -162,6 +178,166 @@ final class behat_auth_musaml extends behat_base {
             'metadata' => $metadata,
             'attributes' => $defaults['attributes'],
         ]);
+    }
+
+    /**
+     * Create an application for this test site in the authentik test instance and add it
+     * as an IDP, or skip the scenario.
+     *
+     * @Given the auth_musaml authentik test identity provider :name exists
+     * @param string $name
+     */
+    public function authentik_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\authentik_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_AUTHENTIK_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\authentik_client::ensure_saml_app());
+    }
+
+    /**
+     * Log in through the authentik flow as the test user.
+     *
+     * The flow renders its fields inside shadow DOM, where the Mink field steps do not look.
+     *
+     * @When I log in to authentik as the auth_musaml test user
+     */
+    public function authentik_login(): void {
+        $this->authentik_fill('input[name=uidField]', \auth_musaml\tests\authentik_client::TEST_USERNAME);
+        $this->authentik_fill('input[name=password]', \auth_musaml\tests\authentik_client::TEST_PASSWORD);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Fill one field of the authentik flow and submit its form.
+     *
+     * @param string $selector
+     * @param string $value
+     */
+    private function authentik_fill(string $selector, string $value): void {
+        $script = 'function deep(n, s) {
+                const f = n.querySelector(s);
+                if (f) { return f; }
+                for (const e of n.querySelectorAll("*")) {
+                    if (e.shadowRoot) { const r = deep(e.shadowRoot, s); if (r) { return r; } }
+                }
+                return null;
+            }
+            const field = deep(document, ' . json_encode($selector) . ');
+            if (!field || !field.offsetParent) { return false; }
+            field.focus();
+            field.value = ' . json_encode($value) . ';
+            field.dispatchEvent(new Event("input", {bubbles: true}));
+            field.dispatchEvent(new Event("change", {bubbles: true}));
+            deep(document, "button[type=submit]").click();
+            return true;';
+        $exception = new ExpectationException("authentik field $selector not found", $this->getSession());
+        $this->spin(function () use ($script) {
+            return $this->evaluate_script('(function () {' . $script . '})()');
+        }, false, false, $exception);
+    }
+
+    /**
+     * Run the authentik logout flow, it sends a logout request to this site.
+     *
+     * @When I log out of authentik as the auth_musaml test user
+     */
+    public function authentik_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\authentik_client::get_logout_url());
+        // The flow hands the browser to every service provider and comes back to authentik.
+        $exception = new ExpectationException('authentik logout did not finish', $this->getSession());
+        $this->spin(function () {
+            return !str_contains($this->getSession()->getCurrentUrl(), '/if/flow/default-invalidation-flow/');
+        }, false, false, $exception);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Add the Shibboleth test IdP, or skip the scenario.
+     *
+     * The IdP fetches the metadata of this site from its entity ID, or has it registered
+     * beforehand, see docs/providers/shibboleth.md.
+     *
+     * @Given the auth_musaml Shibboleth test identity provider :name exists
+     * @param string $name
+     */
+    public function shibboleth_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\shibboleth_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_SHIBBOLETH_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\shibboleth_client::get_metadata_url());
+    }
+
+    /**
+     * Log in on the Shibboleth login page as the test user.
+     *
+     * @When I log in to Shibboleth as the auth_musaml test user
+     */
+    public function shibboleth_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['j_username', TEST_AUTH_MUSAML_SHIBBOLETH_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['j_password', TEST_AUTH_MUSAML_SHIBBOLETH_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[name=_eventId_proceed]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Choose "Logout Globally" on the Shibboleth logout page, the IdP then ends the
+     * sessions of the service providers in iframes.
+     *
+     * @When I log out of Shibboleth as the auth_musaml test user
+     */
+    public function shibboleth_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\shibboleth_client::get_logout_url());
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_general::i_click_on', ['#logout_propagate', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        // The iframe of each service provider marks its entry when the logout response arrives.
+        $this->execute('behat_general::wait_until_exists', ['li.logout.success', 'css_element']);
+    }
+
+    /**
+     * Add the SimpleSAMLphp test IdP, or skip the scenario.
+     *
+     * The metadata URL of this site is registered in the IdP beforehand, see
+     * docs/providers/simplesamlphp.md.
+     *
+     * @Given the auth_musaml SimpleSAMLphp test identity provider :name exists
+     * @param string $name
+     */
+    public function simplesamlphp_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\simplesamlphp_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_SIMPLESAMLPHP_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\simplesamlphp_client::get_metadata_url());
+    }
+
+    /**
+     * Log in on the SimpleSAMLphp login page as the test user.
+     *
+     * @When I log in to SimpleSAMLphp as the auth_musaml test user
+     */
+    public function simplesamlphp_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['username', TEST_AUTH_MUSAML_SIMPLESAMLPHP_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['password', TEST_AUTH_MUSAML_SIMPLESAMLPHP_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Start single logout at the SimpleSAMLphp IdP, it sends a logout request to this site.
+     *
+     * @When I log out of SimpleSAMLphp as the auth_musaml test user
+     */
+    public function simplesamlphp_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\simplesamlphp_client::get_logout_url());
+        $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 
     /**

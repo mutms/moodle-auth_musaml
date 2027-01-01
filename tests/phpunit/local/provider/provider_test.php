@@ -30,6 +30,7 @@ use auth_musaml\local\provider\google;
 use auth_musaml\local\provider\keycloak;
 use auth_musaml\local\provider\okta;
 use auth_musaml\local\provider\shibboleth;
+use auth_musaml\local\provider\simplesamlphp;
 use auth_musaml\local\provider\zitadel;
 use auth_musaml\local\saml;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -143,6 +144,12 @@ final class provider_test extends \advanced_testcase {
             'shibboleth endpoint' => [
                 shibboleth::class, 'urn:mace:example.edu', 'https://login.example.edu/idp/profile/SAML2/Redirect/SSO',
             ],
+            'simplesamlphp 2' => [
+                simplesamlphp::class, 'urn:example', 'https://idp.example.org/simplesaml/module.php/saml/idp/singleSignOnService',
+            ],
+            'simplesamlphp 1' => [
+                simplesamlphp::class, 'urn:example', 'https://idp.example.org/simplesaml/saml2/idp/SSOService.php',
+            ],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
     }
@@ -163,6 +170,10 @@ final class provider_test extends \advanced_testcase {
                 'authentik_metadata.xml', authentik::class, 'https://authentik.example.com/application/saml/moodle/metadata/', true,
             ],
             'authgear' => ['authgear_metadata.xml', authgear::class, 'https://authgear.example.com', true],
+            'simplesamlphp' => [
+                'simplesamlphp_metadata.xml', simplesamlphp::class,
+                'https://idp.example.org/simplesaml/module.php/saml/idp/metadata', true,
+            ],
             'shibboleth' => ['shibboleth_metadata.xml', shibboleth::class, 'https://idp.example.org/idp/shibboleth', true],
         ];
     }
@@ -213,7 +224,10 @@ final class provider_test extends \advanced_testcase {
 
     public function test_known_products_are_registered(): void {
         $menu = base::get_menu();
-        $types = ['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth'];
+        $types = [
+            'generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth',
+            'simplesamlphp',
+        ];
         foreach ($types as $type) {
             $this->assertArrayHasKey($type, $menu);
             $this->assertNotEmpty($menu[$type]);
@@ -341,6 +355,18 @@ final class provider_test extends \advanced_testcase {
         );
     }
 
+    public function test_simplesamlphp_maps_users_on_subject_id(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/simplesamlphp_metadata.xml');
+        $defaults = simplesamlphp::get_form_defaults(saml::parse_idp_metadata($xml));
+
+        // The upstream example sends the same urn:oid names as Shibboleth.
+        $this->assertSame(shibboleth::SUBJECTID, $defaults['mapattr']);
+        $this->assertSame(
+            [shibboleth::EPPN, shibboleth::MAIL, shibboleth::GIVENNAME, shibboleth::SURNAME],
+            array_column($defaults['attributes'], 0)
+        );
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -350,6 +376,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(authgear::supports_slo());
         $this->assertTrue(authentik::supports_slo());
         $this->assertTrue(shibboleth::supports_slo());
+        $this->assertTrue(simplesamlphp::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }
