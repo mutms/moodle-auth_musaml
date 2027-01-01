@@ -95,14 +95,14 @@ Class `auth_musaml\local\provider\authgear`:
 
 Authgear keeps service providers in its project configuration, which the tests cannot
 reach, so they cannot register this site themselves. Register the test site and a user first. In an
-[mpd](https://github.com/mutms/mpd) VM the `authgear` service and its `authgear-admin`
+[mpd](https://github.com/mutms/mpd) VM the `authgear` service and its `service-authgear-admin`
 helper do that:
 
 ```
-authgear-admin --saml-sp <client_id> https://<behat site>/auth/musaml/metadata.php \
+service-authgear-admin --saml-sp <client_id> https://<behat site>/auth/musaml/metadata.php \
     https://<behat site>/auth/musaml/endpoints/acs.php \
     https://<behat site>/auth/musaml/endpoints/sls.php
-authgear-admin --user testuser1@example.com 'Test-User-Pass1!' Authgear Tester
+service-authgear-admin --user testuser1@example.com 'Test-User-Pass1!' Authgear Tester
 ```
 
 The user must be called Authgear Tester, the Behat feature checks the name. Then add four
