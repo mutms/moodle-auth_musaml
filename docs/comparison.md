@@ -45,7 +45,7 @@ logins to other systems. Moodle is built for sharing content, not for guarding a
 students upload files, teachers add HTML, scripts and activities, administrators install
 plugins. One weakness in any of that, or one stolen teacher account, would then open every
 system that trusts the Moodle logins too. An identity provider belongs on a dedicated
-system with few administrators, such as the ones in [docs/providers](docs/providers).
+system with few administrators, such as the ones in the [provider guides](providers/README.md).
 
 ## Using one to log in to the other
 

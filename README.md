@@ -54,6 +54,10 @@ A user can be mapped to an identity provider account in four ways:
 A user account that keeps another login method, such as a manual admin account, can also use
 the identity provider. Tick **Other auth allowed** on its mapping.
 
+To enrol people and fill cohorts before their first login, upload the accounts from the
+identity provider first, see
+[Preparing user accounts before the first login](docs/preloading.md).
+
 ## Letting other systems map users
 
 Give a role the `auth/musaml:managemappings` capability. It allows managing user mappings
@@ -131,11 +135,11 @@ How a tile is pointed to a URL depends on the product, see the page of the provi
 auth_musaml logs users in to Moodle, it never turns Moodle into an identity provider for
 other systems. Students upload files and teachers add HTML, scripts and activities, a
 Moodle site is not locked down enough to guard the accounts of other systems. Keep the
-accounts in a dedicated identity provider, see [COMPARISON.md](COMPARISON.md).
+accounts in a dedicated identity provider, see [docs/comparison.md](docs/comparison.md).
 
 ## Compared with auth_saml2
 
-Both plugins do SAML logins and suit different sites. See [COMPARISON.md](COMPARISON.md).
+Both plugins do SAML logins and suit different sites. See [docs/comparison.md](docs/comparison.md).
 
 Using both plugins on the same site is not recommended. They bundle their own copies of the
 XML security library, a site loads only one of them, and auth_musaml needs the latest

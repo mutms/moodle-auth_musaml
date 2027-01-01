@@ -50,6 +50,7 @@ Change these only with the maintainer.
 | `classes/local/`          | domain logic           | never decides access                                    |
 | `classes/local/provider/` | product knowledge      | one class per product, no site data                     |
 | `docs/providers/`         | setup guides           | `README.md` the Moodle side, one page per provider class: steps for site admins, then developer notes |
+| `docs/*.md`               | user documentation     | `comparison.md` with auth_saml2, `preloading.md` accounts before the first login |
 | `classes/output/`         | markup shared by pages | no domain logic, no access decisions                    |
 | `classes/external/`       | web services           | check a capability, never `moodle/site:config`          |
 | `vendor/`                 | php-saml and its deps  | never edit, update with composer                        |
