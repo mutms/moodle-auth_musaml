@@ -29,8 +29,10 @@ identifier. Leave "Force name ID format" off in the client so the request is hon
 named `Role` per role. php-saml rejects repeated attribute names, so the class turns
 that check off for Keycloak. Removing the scope from the client works too.
 
-**Encryption defaults are unreadable.** With an encryption certificate in the service
-provider metadata, Keycloak encrypts assertions with RSA-OAEP and SHA-256, which
-neither php-saml nor SimpleSAMLphp can decrypt. Either turn client encryption off, or
-set the client to `rsa-oaep-mgf1p`, digest `SHA-1` and mask generation `MGF1-SHA1`.
-auth_saml2 fails the same way, this is not specific to this plugin.
+**Encryption defaults are rejected.** With an encryption certificate in the service
+provider metadata, Keycloak encrypts assertions with the XML Encryption 1.1 RSA-OAEP
+algorithm and declares its mask generation function in an element that the php-saml
+schemas do not know, so the response is rejected as not matching
+`saml-schema-protocol-2.0.xsd`. In the client's advanced settings set the Encryption
+key algorithm to `rsa-oaep-mgf1p` and the digest to `SHA-256`; the mask generation
+setting is not used with that algorithm. Turning client encryption off works too.
