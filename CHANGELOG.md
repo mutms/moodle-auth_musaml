@@ -4,7 +4,7 @@ Plugin versioning is derived from Moodle releases, it does not comply with the s
 
 The format of this change log follows the advice given at [Keep a CHANGELOG](https://keepachangelog.com).
 
-## [Unreleased](https://github.com/mutms/moodle-auth_musaml/compare/v5.3.2.01...MOODLE_503_DEV)
+## [v5.3.2.02](https://github.com/mutms/moodle-auth_musaml/compare/v5.3.2.01...v5.3.2.02) - 2027-01-01
 
 ### Added
 
