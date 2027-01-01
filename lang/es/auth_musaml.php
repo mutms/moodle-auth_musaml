@@ -227,6 +227,7 @@ $string['provider_generic'] = 'SAML 2.0 genérico';
 $string['provider_google'] = 'Google Workspace';
 $string['provider_keycloak'] = 'Keycloak';
 $string['provider_okta'] = 'Okta';
+$string['provider_shibboleth'] = 'Shibboleth';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Registro de depuración';
 $string['setting_debug_desc'] = 'Escribir los detalles de las solicitudes y respuestas SAML en el registro de errores de PHP. No lo habilite en sitios de producción.';

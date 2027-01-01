@@ -29,6 +29,7 @@ use auth_musaml\local\provider\generic;
 use auth_musaml\local\provider\google;
 use auth_musaml\local\provider\keycloak;
 use auth_musaml\local\provider\okta;
+use auth_musaml\local\provider\shibboleth;
 use auth_musaml\local\provider\zitadel;
 use auth_musaml\local\saml;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -138,6 +139,10 @@ final class provider_test extends \advanced_testcase {
             'google' => [google::class, 'https://accounts.google.com/o/saml2?idpid=C01', ''],
             'authentik sso url' => [authentik::class, 'urn:example', 'https://sso.example.com/application/saml/moodle/'],
             'authgear login url' => [authgear::class, 'urn:mpd.localhost', 'https://mpd.authgear.cloud/saml2/login/moodle'],
+            'shibboleth entity id' => [shibboleth::class, 'https://idp.example.edu/idp/shibboleth', ''],
+            'shibboleth endpoint' => [
+                shibboleth::class, 'urn:mace:example.edu', 'https://login.example.edu/idp/profile/SAML2/Redirect/SSO',
+            ],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
     }
@@ -158,6 +163,7 @@ final class provider_test extends \advanced_testcase {
                 'authentik_metadata.xml', authentik::class, 'https://authentik.example.com/application/saml/moodle/metadata/', true,
             ],
             'authgear' => ['authgear_metadata.xml', authgear::class, 'https://authgear.example.com', true],
+            'shibboleth' => ['shibboleth_metadata.xml', shibboleth::class, 'https://idp.example.org/idp/shibboleth', true],
         ];
     }
 
@@ -207,7 +213,8 @@ final class provider_test extends \advanced_testcase {
 
     public function test_known_products_are_registered(): void {
         $menu = base::get_menu();
-        foreach (['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik'] as $type) {
+        $types = ['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth'];
+        foreach ($types as $type) {
             $this->assertArrayHasKey($type, $menu);
             $this->assertNotEmpty($menu[$type]);
         }
@@ -316,6 +323,24 @@ final class provider_test extends \advanced_testcase {
         $this->assertSame($bag, authentik::filter_attributes($bag, $idp));
     }
 
+    public function test_shibboleth_maps_users_on_subject_id(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/shibboleth_metadata.xml');
+        $metadata = saml::parse_idp_metadata($xml);
+
+        // The POST-SimpleSign endpoint comes first, the plugin uses the redirect one.
+        $this->assertSame('https://idp.example.org/idp/profile/SAML2/Redirect/SSO', $metadata['ssourl']);
+        $this->assertSame('https://idp.example.org/idp/profile/SAML2/Redirect/SLO', $metadata['slourl']);
+
+        // The transient NameID changes with every login, subject-id does not.
+        $defaults = shibboleth::get_form_defaults($metadata);
+        $this->assertSame(shibboleth::SUBJECTID, $defaults['mapattr']);
+        $this->assertSame(0, $defaults['attrsimple']);
+        $this->assertSame(
+            [shibboleth::EPPN, shibboleth::MAIL, shibboleth::GIVENNAME, shibboleth::SURNAME],
+            array_column($defaults['attributes'], 0)
+        );
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -324,6 +349,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(okta::supports_slo());
         $this->assertTrue(authgear::supports_slo());
         $this->assertTrue(authentik::supports_slo());
+        $this->assertTrue(shibboleth::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }

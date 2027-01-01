@@ -169,7 +169,8 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 ## Still to do
 
 - Verify the entra and adfs provider classes against real services and store their
-  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear and authentik are done.
+  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear,
+  authentik and Shibboleth are done.
 - Exercise a non-empty username prefix end to end.
 - Check each new php-saml release for
   [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption

@@ -223,6 +223,7 @@ $string['provider_generic'] = 'Generic SAML 2.0';
 $string['provider_google'] = 'Google Workspace';
 $string['provider_keycloak'] = 'Keycloak';
 $string['provider_okta'] = 'Okta';
+$string['provider_shibboleth'] = 'Shibboleth';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Debug logging';
 $string['setting_debug_desc'] = 'Write SAML request and response details to the PHP error log. Do not enable on production sites.';
