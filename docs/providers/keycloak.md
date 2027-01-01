@@ -80,4 +80,5 @@ Class `auth_musaml\local\provider\keycloak`:
 - Prefills `username`, `email`, `firstName` and `lastName` mappings.
 - Keycloak's default RSA-OAEP declares its mask generation function in an XML Encryption
   1.1 element the php-saml schemas do not know, the response fails validation against
-  `saml-schema-protocol-2.0.xsd`. `rsa-oaep-mgf1p` needs no such element.
+  `saml-schema-protocol-2.0.xsd`. `rsa-oaep-mgf1p` needs no such element. The fix is
+  proposed upstream in [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690).

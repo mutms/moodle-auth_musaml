@@ -104,6 +104,7 @@ final class keycloak_client {
             'saml_name_id_format' => 'persistent',
             // Keycloak's default RSA-OAEP declares its MGF in an XML Encryption 1.1 element
             // that the php-saml schemas reject, rsa-oaep-mgf1p with SHA-256 needs none.
+            // Drop this once https://github.com/SAML-Toolkits/php-saml/pull/690 is released.
             'saml.encryption.keyAlgorithm' => 'http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p',
             'saml.encryption.digestMethod' => 'http://www.w3.org/2001/04/xmlenc#sha256',
         ]);

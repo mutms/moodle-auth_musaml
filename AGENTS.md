@@ -171,6 +171,11 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 - Verify the entra and adfs provider classes against real services and store their
   metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear and authentik are done.
 - Exercise a non-empty username prefix end to end.
+- Check each new php-saml release for
+  [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption
+  1.1 schema. Once it is in, drop the RSA-OAEP-MGF1P step from `docs/providers/keycloak.md`
+  and the override from `tests/classes/keycloak_client.php`, then run the Keycloak Behat
+  feature.
 
 ## Do not
 
