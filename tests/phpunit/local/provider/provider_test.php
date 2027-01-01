@@ -33,6 +33,7 @@ use auth_musaml\local\provider\lemonldap;
 use auth_musaml\local\provider\okta;
 use auth_musaml\local\provider\shibboleth;
 use auth_musaml\local\provider\simplesamlphp;
+use auth_musaml\local\provider\wso2;
 use auth_musaml\local\provider\zitadel;
 use auth_musaml\local\saml;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -156,6 +157,7 @@ final class provider_test extends \advanced_testcase {
                 cas::class, 'https://login.example.edu/cas/idp', 'https://login.example.edu/cas/idp/profile/SAML2/Redirect/SSO',
             ],
             'lemonldap endpoint' => [lemonldap::class, 'urn:example', 'https://auth.example.fr/saml/singleSignOn'],
+            'wso2 endpoint' => [wso2::class, 'is.example.com', 'https://is.example.com/samlsso'],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
     }
@@ -182,6 +184,7 @@ final class provider_test extends \advanced_testcase {
             ],
             'shibboleth' => ['shibboleth_metadata.xml', shibboleth::class, 'https://idp.example.org/idp/shibboleth', true],
             'cas' => ['cas_metadata.xml', cas::class, 'https://idp.example.org/cas/idp', true],
+            'wso2' => ['wso2_metadata.xml', wso2::class, 'idp.example.org', true],
             'lemonldap' => ['lemonldap_metadata.xml', lemonldap::class, 'https://idp.example.org/saml/metadata', true],
         ];
     }
@@ -234,7 +237,7 @@ final class provider_test extends \advanced_testcase {
         $menu = base::get_menu();
         $types = [
             'generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth',
-            'simplesamlphp', 'cas', 'lemonldap',
+            'simplesamlphp', 'cas', 'lemonldap', 'wso2',
         ];
         foreach ($types as $type) {
             $this->assertArrayHasKey($type, $menu);
@@ -408,6 +411,23 @@ final class provider_test extends \advanced_testcase {
         );
     }
 
+    public function test_wso2_maps_users_on_nameid(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/wso2_metadata.xml');
+        $metadata = saml::parse_idp_metadata($xml);
+
+        // One endpoint for everything, the SOAP logout service comes first.
+        $this->assertSame('https://idp.example.org/samlsso', $metadata['ssourl']);
+        $this->assertSame('https://idp.example.org/samlsso', $metadata['slourl']);
+
+        // The default subject is the user id claim, so the NameID is permanent.
+        $defaults = wso2::get_form_defaults($metadata);
+        $this->assertSame(base::NAMEID_ATTRIBUTE, $defaults['mapattr']);
+        $this->assertSame(
+            [wso2::USERNAME, wso2::EMAIL, wso2::GIVENNAME, wso2::LASTNAME],
+            array_column($defaults['attributes'], 0)
+        );
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -420,6 +440,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(simplesamlphp::supports_slo());
         $this->assertTrue(cas::supports_slo());
         $this->assertTrue(lemonldap::supports_slo());
+        $this->assertTrue(wso2::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }

@@ -14,6 +14,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 - authentik provider
 - Shibboleth provider
 - SimpleSAMLphp provider
+- WSO2 Identity Server provider
 
 ### Security
 

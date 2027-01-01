@@ -4,7 +4,7 @@
 
 Users log in to Moodle through SAML 2.0 identity providers, such as Apereo CAS,
 authentik, Authgear, Google Workspace, Keycloak, LemonLDAP::NG, Microsoft Entra ID,
-Okta, Shibboleth, SimpleSAMLphp or Zitadel.
+Okta, Shibboleth, SimpleSAMLphp, WSO2 Identity Server or Zitadel.
 Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for Moodle™ LMS.
 
 ## Features
@@ -64,14 +64,17 @@ Start with [Setting up an identity provider](docs/providers/README.md), the Mood
 the same for every product. Then follow the guide of your product:
 
 - [Active Directory Federation Services](docs/providers/adfs.md)
+- [Apereo CAS](docs/providers/cas.md)
 - [authentik](docs/providers/authentik.md)
 - [Authgear](docs/providers/authgear.md)
 - [Google Workspace](docs/providers/google.md)
 - [Keycloak](docs/providers/keycloak.md)
+- [LemonLDAP::NG](docs/providers/lemonldap.md)
 - [Microsoft Entra ID](docs/providers/entra.md)
 - [Okta](docs/providers/okta.md)
 - [Shibboleth](docs/providers/shibboleth.md)
 - [SimpleSAMLphp](docs/providers/simplesamlphp.md)
+- [WSO2 Identity Server](docs/providers/wso2.md)
 - [Zitadel](docs/providers/zitadel.md)
 - [Any other SAML 2.0 identity provider](docs/providers/generic.md)
 

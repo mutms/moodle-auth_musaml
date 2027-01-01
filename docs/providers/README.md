@@ -17,6 +17,7 @@ linked in the table, says what to set up on its side.
 | [Okta](https://www.okta.com/) | [okta.md](okta.md) |
 | [Shibboleth](https://www.shibboleth.net/) | [shibboleth.md](shibboleth.md) |
 | [SimpleSAMLphp](https://simplesamlphp.org/) | [simplesamlphp.md](simplesamlphp.md) |
+| [WSO2 Identity Server](https://wso2.com/identity-server/) | [wso2.md](wso2.md) |
 | [Zitadel](https://zitadel.com/) | [zitadel.md](zitadel.md) |
 | Any other SAML 2.0 identity provider | [generic.md](generic.md) |
 

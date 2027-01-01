@@ -231,6 +231,7 @@ $string['provider_lemonldap'] = 'LemonLDAP::NG';
 $string['provider_okta'] = 'Okta';
 $string['provider_shibboleth'] = 'Shibboleth';
 $string['provider_simplesamlphp'] = 'SimpleSAMLphp';
+$string['provider_wso2'] = 'WSO2 Identity Server';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Journalisation de débogage';
 $string['setting_debug_desc'] = 'Écrire les détails des requêtes et des réponses SAML dans le journal d’erreurs PHP. Ne pas activer sur les sites de production.';

@@ -32,6 +32,7 @@ require_once(__DIR__ . '/../classes/shibboleth_client.php');
 require_once(__DIR__ . '/../classes/simplesamlphp_client.php');
 require_once(__DIR__ . '/../classes/cas_client.php');
 require_once(__DIR__ . '/../classes/lemonldap_client.php');
+require_once(__DIR__ . '/../classes/wso2_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -417,6 +418,50 @@ final class behat_auth_musaml extends behat_base {
      */
     public function lemonldap_logout(): void {
         $this->getSession()->visit(\auth_musaml\tests\lemonldap_client::get_logout_url());
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Create an application for this test site in the WSO2 test server and add it as an
+     * identity provider, or skip the scenario.
+     *
+     * @Given the auth_musaml WSO2 test identity provider :name exists
+     * @param string $name
+     */
+    public function wso2_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\wso2_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_WSO2_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\wso2_client::ensure_saml_app());
+    }
+
+    /**
+     * Log in on the WSO2 login page as the test user.
+     *
+     * @When I log in to WSO2 as the auth_musaml test user
+     */
+    public function wso2_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['usernameUserInput', \auth_musaml\tests\wso2_client::TEST_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['password', \auth_musaml\tests\wso2_client::TEST_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Start single logout at WSO2, it redirects the browser through every service provider
+     * and ends on its logout page.
+     *
+     * @When I log out of WSO2 as the auth_musaml test user
+     */
+    public function wso2_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\wso2_client::get_logout_url());
+        $exception = new ExpectationException('WSO2 logout did not finish', $this->getSession());
+        $this->spin(function () {
+            return str_contains($this->getSession()->getCurrentUrl(), '/authenticationendpoint/samlsso_logout.do');
+        }, false, false, $exception);
         $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 

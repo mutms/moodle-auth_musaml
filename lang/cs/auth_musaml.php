@@ -227,6 +227,7 @@ $string['provider_lemonldap'] = 'LemonLDAP::NG';
 $string['provider_okta'] = 'Okta';
 $string['provider_shibboleth'] = 'Shibboleth';
 $string['provider_simplesamlphp'] = 'SimpleSAMLphp';
+$string['provider_wso2'] = 'WSO2 Identity Server';
 $string['provider_zitadel'] = 'Zitadel';
 $string['setting_debug'] = 'Ladicí záznamy';
 $string['setting_debug_desc'] = 'Zapisovat podrobnosti požadavků a odpovědí SAML do chybového protokolu PHP. Nezapínejte na produkčních stránkách.';
