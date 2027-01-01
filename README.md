@@ -20,7 +20,9 @@ Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for M
 ## Requirements
 
 - Moodle 5.3
-- tool_mulib
+- [Additional tools library plugin](https://github.com/mutms/moodle-tool_mulib)
+- Optional: [Multi-tenancy plugin](https://github.com/mutms/moodle-tool_mutenancy), for
+  identity providers of tenants
 - A site on `https://`
 
 ## Setting up
@@ -124,12 +126,20 @@ response:
 How a tile is pointed to a URL depends on the product, see the page of the provider in
 [docs/providers](docs/providers).
 
+### Moodle is not suitable to be an identity provider
+
+auth_musaml logs users in to Moodle, it never turns Moodle into an identity provider for
+other systems. Students upload files and teachers add HTML, scripts and activities, a
+Moodle site is not locked down enough to guard the accounts of other systems. Keep the
+accounts in a dedicated identity provider, see [COMPARISON.md](COMPARISON.md).
+
 ## Compared with auth_saml2
 
 Both plugins do SAML logins and suit different sites. See [COMPARISON.md](COMPARISON.md).
 
 Using both plugins on the same site is not recommended. They bundle their own copies of the
-XML security library, a site loads only one of them, and auth_musaml needs version 4 of it.
+XML security library, a site loads only one of them, and auth_musaml needs the latest
+release of it.
 
 ## AI disclosure
 
