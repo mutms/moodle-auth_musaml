@@ -215,6 +215,7 @@ $string['privacy:metadata:auth_musaml_user:timecreated'] = 'Čas vytvoření map
 $string['privacy:metadata:auth_musaml_user:userid'] = 'Uživatel Moodle';
 $string['privacy:metadata:authsubsystem'] = 'Plugin přihlašuje uživatele prostřednictvím subsystému ověřování.';
 $string['provider_adfs'] = 'Active Directory Federation Services';
+$string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Zjistit z metadat';
 $string['provider_entra'] = 'Microsoft Entra ID';

@@ -219,6 +219,7 @@ $string['privacy:metadata:auth_musaml_user:timecreated'] = 'Zeitpunkt, zu dem di
 $string['privacy:metadata:auth_musaml_user:userid'] = 'Moodle-Nutzer/in';
 $string['privacy:metadata:authsubsystem'] = 'Das Plugin meldet Nutzer/innen über das Authentifizierungssubsystem an.';
 $string['provider_adfs'] = 'Active Directory Federation Services';
+$string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Aus den Metadaten erkennen';
 $string['provider_entra'] = 'Microsoft Entra ID';

@@ -9,6 +9,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 ### Added
 
 - Authgear provider
+- authentik provider
 
 ### Security
 

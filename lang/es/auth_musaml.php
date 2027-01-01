@@ -219,6 +219,7 @@ $string['privacy:metadata:auth_musaml_user:timecreated'] = 'Fecha de creación d
 $string['privacy:metadata:auth_musaml_user:userid'] = 'Usuario de Moodle';
 $string['privacy:metadata:authsubsystem'] = 'El plugin inicia la sesión de los usuarios a través del subsistema de autenticación.';
 $string['provider_adfs'] = 'Active Directory Federation Services';
+$string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Detectar a partir de los metadatos';
 $string['provider_entra'] = 'Microsoft Entra ID';

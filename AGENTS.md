@@ -167,7 +167,7 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 ## Still to do
 
 - Verify the entra and adfs provider classes against real services and store their
-  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta and Authgear are done.
+  metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear and authentik are done.
 - Exercise a non-empty username prefix end to end.
 
 ## Do not

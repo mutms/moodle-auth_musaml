@@ -21,6 +21,7 @@
 namespace auth_musaml\phpunit\local\provider;
 
 use auth_musaml\local\provider\adfs;
+use auth_musaml\local\provider\authentik;
 use auth_musaml\local\provider\authgear;
 use auth_musaml\local\provider\base;
 use auth_musaml\local\provider\entra;
@@ -135,6 +136,7 @@ final class provider_test extends \advanced_testcase {
             'okta entity' => [okta::class, 'http://www.okta.com/exk1fa', ''],
             'okta host' => [okta::class, 'urn:example', 'https://example.okta.com/app/example/exk1fa/sso/saml'],
             'google' => [google::class, 'https://accounts.google.com/o/saml2?idpid=C01', ''],
+            'authentik sso url' => [authentik::class, 'urn:example', 'https://sso.example.com/application/saml/moodle/'],
             'authgear login url' => [authgear::class, 'urn:mpd.localhost', 'https://mpd.authgear.cloud/saml2/login/moodle'],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
@@ -152,6 +154,9 @@ final class provider_test extends \advanced_testcase {
             'keycloak' => ['keycloak_metadata.xml', keycloak::class, 'https://keycloak.example.com/realms/master', true],
             'okta' => ['okta_metadata.xml', okta::class, 'http://www.okta.com/exkEXAMPLE0000000000', true],
             'google' => ['google_metadata.xml', google::class, 'https://accounts.google.com/o/saml2?idpid=C00example', false],
+            'authentik' => [
+                'authentik_metadata.xml', authentik::class, 'https://authentik.example.com/application/saml/moodle/metadata/', true,
+            ],
             'authgear' => ['authgear_metadata.xml', authgear::class, 'https://authgear.example.com', true],
         ];
     }
@@ -202,7 +207,7 @@ final class provider_test extends \advanced_testcase {
 
     public function test_known_products_are_registered(): void {
         $menu = base::get_menu();
-        foreach (['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear'] as $type) {
+        foreach (['generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik'] as $type) {
             $this->assertArrayHasKey($type, $menu);
             $this->assertNotEmpty($menu[$type]);
         }
@@ -267,6 +272,50 @@ final class provider_test extends \advanced_testcase {
         $this->assertSame(['username', 'email', 'firstName', 'lastName'], array_column($defaults['attributes'], 0));
     }
 
+    public function test_authentik_maps_users_on_uid(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/authentik_metadata.xml');
+        $defaults = authentik::get_form_defaults(saml::parse_idp_metadata($xml));
+
+        // The NameID may be replaced by a provider setting, uid is always the user id.
+        $this->assertSame(authentik::UID, $defaults['mapattr']);
+        $this->assertSame(
+            [authentik::USERNAME, authentik::EMAIL, authentik::GIVENNAME, authentik::SURNAME],
+            array_column($defaults['attributes'], 0)
+        );
+    }
+
+    public function test_authentik_splits_the_full_name(): void {
+        $idp = (object)['id' => 1, 'provider' => 'authentik'];
+        $bag = [authentik::UID => ['5'], authentik::NAME => ['Jan van der Berg']];
+
+        // The built-in mappings send the full name only, the first word is the given name.
+        $result = authentik::filter_attributes($bag, $idp);
+        $this->assertSame(['Jan'], $result[authentik::GIVENNAME]);
+        $this->assertSame(['van der Berg'], $result[authentik::SURNAME]);
+        $this->assertSame($bag[authentik::NAME], $result[authentik::NAME]);
+
+        // A single word is a given name only.
+        $result = authentik::filter_attributes([authentik::NAME => ['  Cher ']], $idp);
+        $this->assertSame(['Cher'], $result[authentik::GIVENNAME]);
+        $this->assertArrayNotHasKey(authentik::SURNAME, $result);
+
+        // Nothing to split.
+        $this->assertSame([authentik::UID => ['5']], authentik::filter_attributes([authentik::UID => ['5']], $idp));
+        $this->assertSame([authentik::NAME => ['']], authentik::filter_attributes([authentik::NAME => ['']], $idp));
+    }
+
+    public function test_authentik_keeps_configured_name_mappings(): void {
+        $idp = (object)['id' => 1, 'provider' => 'authentik'];
+
+        // A site with its own mappings knows the names better than a split.
+        $bag = [authentik::NAME => ['Jan van der Berg'], authentik::GIVENNAME => ['Jan'], authentik::SURNAME => ['Berg']];
+        $this->assertSame($bag, authentik::filter_attributes($bag, $idp));
+
+        // One of the two mappings is enough, and an empty value is what the site sent.
+        $bag = [authentik::NAME => ['Jan van der Berg'], authentik::SURNAME => []];
+        $this->assertSame($bag, authentik::filter_attributes($bag, $idp));
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -274,6 +323,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(keycloak::supports_slo());
         $this->assertTrue(okta::supports_slo());
         $this->assertTrue(authgear::supports_slo());
+        $this->assertTrue(authentik::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');
     }
