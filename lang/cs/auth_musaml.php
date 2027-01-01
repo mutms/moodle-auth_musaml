@@ -219,6 +219,7 @@ $string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Zjistit z metadat';
 $string['provider_cas'] = 'Apereo CAS';
+$string['provider_casdoor'] = 'Casdoor';
 $string['provider_entra'] = 'Microsoft Entra ID';
 $string['provider_generic'] = 'Obecný SAML 2.0';
 $string['provider_google'] = 'Google Workspace';

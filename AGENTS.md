@@ -156,7 +156,10 @@ every test site gets its own provider and application, with the built-in propert
 only, so the name split is tested too. `TEST_AUTH_MUSAML_AUTHENTIK_URL` and `_TOKEN`, Behat
 tag `@auth_musaml_authentik`. `tests/classes/wso2_client.php` does the same over the WSO2
 Identity Server REST API as admin, `TEST_AUTH_MUSAML_WSO2_URL` and `_ADMIN_PASSWORD`, Behat
-tag `@auth_musaml_wso2`.
+tag `@auth_musaml_wso2`. `tests/classes/casdoor_client.php` too, as Casdoor's `built-in/admin`
+with a session cookie, `TEST_AUTH_MUSAML_CASDOOR_URL` and `_ADMIN_PASSWORD`, Behat tag
+`@auth_musaml_casdoor`; Casdoor sends IdP-initiated logout from its server, so like CAS
+there is no IdP-initiated logout scenario.
 
 Shibboleth, SimpleSAMLphp and CAS have no API. Their clients only name the IdP and an
 existing user, `TEST_AUTH_MUSAML_SHIBBOLETH_*`, `TEST_AUTH_MUSAML_SIMPLESAMLPHP_*` and
@@ -191,8 +194,8 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 
 - Verify the entra and adfs provider classes against real services and store their
   metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear,
-  authentik, Shibboleth, SimpleSAMLphp, Apereo CAS, LemonLDAP::NG and
-  WSO2 Identity Server are done.
+  authentik, Shibboleth, SimpleSAMLphp, Apereo CAS, LemonLDAP::NG,
+  WSO2 Identity Server and Casdoor are done.
 - Exercise a non-empty username prefix end to end.
 - Check each new php-saml release for
   [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption

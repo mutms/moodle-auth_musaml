@@ -223,6 +223,7 @@ $string['provider_authentik'] = 'authentik';
 $string['provider_authgear'] = 'Authgear';
 $string['provider_auto'] = 'Détecter à partir des métadonnées';
 $string['provider_cas'] = 'Apereo CAS';
+$string['provider_casdoor'] = 'Casdoor';
 $string['provider_entra'] = 'Microsoft Entra ID';
 $string['provider_generic'] = 'SAML 2.0 générique';
 $string['provider_google'] = 'Google Workspace';

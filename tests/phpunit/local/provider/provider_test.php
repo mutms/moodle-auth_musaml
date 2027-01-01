@@ -25,6 +25,7 @@ use auth_musaml\local\provider\authentik;
 use auth_musaml\local\provider\authgear;
 use auth_musaml\local\provider\base;
 use auth_musaml\local\provider\cas;
+use auth_musaml\local\provider\casdoor;
 use auth_musaml\local\provider\entra;
 use auth_musaml\local\provider\generic;
 use auth_musaml\local\provider\google;
@@ -157,6 +158,12 @@ final class provider_test extends \advanced_testcase {
                 cas::class, 'https://login.example.edu/cas/idp', 'https://login.example.edu/cas/idp/profile/SAML2/Redirect/SSO',
             ],
             'lemonldap endpoint' => [lemonldap::class, 'urn:example', 'https://auth.example.fr/saml/singleSignOn'],
+            'casdoor redirect' => [
+                casdoor::class, 'https://door.example.com', 'https://door.example.com/login/saml/authorize/admin/moodle',
+            ],
+            'casdoor post' => [
+                casdoor::class, 'https://door.example.com', 'https://door.example.com/api/saml/redirect/admin/moodle',
+            ],
             'wso2 endpoint' => [wso2::class, 'is.example.com', 'https://is.example.com/samlsso'],
             'unknown product' => [generic::class, 'https://idp.example.com/metadata', ''],
         ];
@@ -184,6 +191,7 @@ final class provider_test extends \advanced_testcase {
             ],
             'shibboleth' => ['shibboleth_metadata.xml', shibboleth::class, 'https://idp.example.org/idp/shibboleth', true],
             'cas' => ['cas_metadata.xml', cas::class, 'https://idp.example.org/cas/idp', true],
+            'casdoor' => ['casdoor_metadata.xml', casdoor::class, 'https://idp.example.org', true],
             'wso2' => ['wso2_metadata.xml', wso2::class, 'idp.example.org', true],
             'lemonldap' => ['lemonldap_metadata.xml', lemonldap::class, 'https://idp.example.org/saml/metadata', true],
         ];
@@ -237,7 +245,7 @@ final class provider_test extends \advanced_testcase {
         $menu = base::get_menu();
         $types = [
             'generic', 'zitadel', 'entra', 'adfs', 'keycloak', 'okta', 'google', 'authgear', 'authentik', 'shibboleth',
-            'simplesamlphp', 'cas', 'lemonldap', 'wso2',
+            'simplesamlphp', 'cas', 'casdoor', 'lemonldap', 'wso2',
         ];
         foreach ($types as $type) {
             $this->assertArrayHasKey($type, $menu);
@@ -428,6 +436,38 @@ final class provider_test extends \advanced_testcase {
         );
     }
 
+    public function test_casdoor_splits_the_display_name(): void {
+        $xml = file_get_contents(__DIR__ . '/../../../fixtures/casdoor_metadata.xml');
+        $metadata = saml::parse_idp_metadata($xml);
+        $this->assertSame('https://idp.example.org/login/saml/authorize/admin/moodle', $metadata['ssourl']);
+        $this->assertSame('https://idp.example.org/api/saml/logout/admin/moodle', $metadata['slourl']);
+
+        // The documented NameID template makes the NameID the permanent user id.
+        $defaults = casdoor::get_form_defaults($metadata);
+        $this->assertSame(base::NAMEID_ATTRIBUTE, $defaults['mapattr']);
+        $this->assertSame(
+            [casdoor::USERNAME, casdoor::EMAIL, casdoor::FIRSTNAME, casdoor::LASTNAME],
+            array_column($defaults['attributes'], 0)
+        );
+
+        // Casdoor sends the display name only, the first word is the first name.
+        $idp = (object)['id' => 1, 'provider' => 'casdoor'];
+        $bag = [casdoor::USERNAME => ['jan'], casdoor::DISPLAYNAME => ['Jan van der Berg']];
+        $result = casdoor::filter_attributes($bag, $idp);
+        $this->assertSame(['Jan'], $result[casdoor::FIRSTNAME]);
+        $this->assertSame(['van der Berg'], $result[casdoor::LASTNAME]);
+
+        // A single word is a first name only, nothing to split keeps the bag.
+        $result = casdoor::filter_attributes([casdoor::DISPLAYNAME => [' Cher ']], $idp);
+        $this->assertSame(['Cher'], $result[casdoor::FIRSTNAME]);
+        $this->assertArrayNotHasKey(casdoor::LASTNAME, $result);
+        $this->assertSame([casdoor::USERNAME => ['jan']], casdoor::filter_attributes([casdoor::USERNAME => ['jan']], $idp));
+
+        // Custom SAML attributes of the same names win over the split.
+        $bag = [casdoor::DISPLAYNAME => ['Jan van der Berg'], casdoor::LASTNAME => ['Berg']];
+        $this->assertSame($bag, casdoor::filter_attributes($bag, $idp));
+    }
+
     public function test_slo_support(): void {
         $this->assertTrue(generic::supports_slo());
         $this->assertTrue(entra::supports_slo());
@@ -440,6 +480,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertTrue(simplesamlphp::supports_slo());
         $this->assertTrue(cas::supports_slo());
         $this->assertTrue(lemonldap::supports_slo());
+        $this->assertTrue(casdoor::supports_slo());
         $this->assertTrue(wso2::supports_slo());
         $this->assertFalse(zitadel::supports_slo(), 'Zitadel refuses logout requests');
         $this->assertFalse(google::supports_slo(), 'Google Workspace has no logout service');

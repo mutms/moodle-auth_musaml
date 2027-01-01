@@ -33,6 +33,7 @@ require_once(__DIR__ . '/../classes/simplesamlphp_client.php');
 require_once(__DIR__ . '/../classes/cas_client.php');
 require_once(__DIR__ . '/../classes/lemonldap_client.php');
 require_once(__DIR__ . '/../classes/wso2_client.php');
+require_once(__DIR__ . '/../classes/casdoor_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -462,6 +463,34 @@ final class behat_auth_musaml extends behat_base {
         $this->spin(function () {
             return str_contains($this->getSession()->getCurrentUrl(), '/authenticationendpoint/samlsso_logout.do');
         }, false, false, $exception);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Create an identity provider from a new Casdoor application of this test site.
+     *
+     * @Given the auth_musaml Casdoor test identity provider :name exists
+     * @param string $name
+     */
+    public function casdoor_idp_exists(string $name): void {
+        if (!\auth_musaml\tests\casdoor_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_CASDOOR_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\casdoor_client::ensure_saml_app());
+    }
+
+    /**
+     * Log in on the Casdoor login page as the test user.
+     *
+     * @When I log in to Casdoor as the auth_musaml test user
+     */
+    public function casdoor_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['username', \auth_musaml\tests\casdoor_client::TEST_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['password', \auth_musaml\tests\casdoor_client::TEST_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
         $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 

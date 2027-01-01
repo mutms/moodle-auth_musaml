@@ -10,6 +10,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
 - Apereo CAS provider
 - Authgear provider
+- Casdoor provider
 - LemonLDAP::NG provider
 - authentik provider
 - Shibboleth provider

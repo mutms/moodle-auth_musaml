@@ -10,6 +10,7 @@ linked in the table, says what to set up on its side.
 | [Apereo CAS](https://apereo.github.io/cas/) | [cas.md](cas.md) |
 | [authentik](https://goauthentik.io/) | [authentik.md](authentik.md) |
 | [Authgear](https://www.authgear.com/) | [authgear.md](authgear.md) |
+| [Casdoor](https://casdoor.ai/) | [casdoor.md](casdoor.md) |
 | [Google Workspace](https://workspace.google.com/) | [google.md](google.md) |
 | [Keycloak](https://www.keycloak.org/) | [keycloak.md](keycloak.md) |
 | [LemonLDAP::NG](https://lemonldap-ng.org/) | [lemonldap.md](lemonldap.md) |
