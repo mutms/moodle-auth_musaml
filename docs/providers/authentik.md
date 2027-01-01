@@ -99,5 +99,6 @@ define('TEST_AUTH_MUSAML_AUTHENTIK_URL', 'https://authentik.example.com');
 define('TEST_AUTH_MUSAML_AUTHENTIK_TOKEN', '<API token>');
 ```
 
-In an [mpd](https://github.com/mutms/mpd) VM the token of the `authentik` service is
+[mpd](https://github.com/mutms/mpd), the Moodle plugin development environment, has a test
+instance as its `authentik` service, its token is
 `mpd-authentik-api-token`. The Behat feature is tagged `@auth_musaml_authentik`.

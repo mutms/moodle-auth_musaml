@@ -104,9 +104,14 @@ Class `auth_musaml\local\provider\shibboleth`:
   service provider in a hidden iframe (`logout.vm`). IdP-initiated logout ("Logout
   Globally") propagates in iframes too, and ends the Moodle session.
 - The mpd `shibboleth` service is a test IdP with a file based configuration, see
-  `docs/services/shibboleth.md` in mpd.
+  [`docs/services/shibboleth.md`](https://github.com/mutms/mpd/blob/main/docs/services/shibboleth.md).
 
 ### Automated tests
+
+The live tests need a Shibboleth IdP with a test user. [mpd](https://github.com/mutms/mpd), the
+Moodle plugin development environment, has one as its `shibboleth` service, with the
+`service-shibboleth-admin` command to set it up in the mpd VM; the examples below use it. Any
+other Shibboleth IdP set up the same way works too.
 
 The IdP must know the metadata of the test site, which gets a new certificate in every
 scenario. The mpd `shibboleth` service fetches the metadata of every `https://….mpd.test/`

@@ -31,6 +31,7 @@ require_once(__DIR__ . '/../classes/authentik_client.php');
 require_once(__DIR__ . '/../classes/shibboleth_client.php');
 require_once(__DIR__ . '/../classes/simplesamlphp_client.php');
 require_once(__DIR__ . '/../classes/cas_client.php');
+require_once(__DIR__ . '/../classes/lemonldap_client.php');
 
 /**
  * Behat steps for SAML auth.
@@ -369,6 +370,53 @@ final class behat_auth_musaml extends behat_base {
         $this->execute('behat_forms::i_set_the_field_to', ['username', TEST_AUTH_MUSAML_CAS_USERNAME]);
         $this->execute('behat_forms::i_set_the_field_to', ['password', TEST_AUTH_MUSAML_CAS_PASSWORD]);
         $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Add the LemonLDAP::NG test IdP, or skip the scenario.
+     *
+     * The metadata URL of this site is registered in the IdP beforehand, see
+     * docs/providers/lemonldap.md.
+     *
+     * @Given the auth_musaml LemonLDAP test identity provider :name exists
+     * @param string $name
+     */
+    public function lemonldap_idp_exists(string $name): void {
+        global $DB;
+
+        if (!\auth_musaml\tests\lemonldap_client::is_available()) {
+            $reason = 'TEST_AUTH_MUSAML_LEMONLDAP_* constants are not defined';
+            throw new \Moodle\BehatExtension\Exception\SkippedException($reason);
+        }
+        \auth_musaml\local\saml::regenerate_sp_certificate();
+        $this->create_test_idp($name, \auth_musaml\tests\lemonldap_client::get_metadata_url());
+        // The portal keeps a copy of the metadata, wait until it has the new certificate.
+        $idpid = (int)$DB->get_field('auth_musaml_idp', 'id', ['name' => $name], MUST_EXIST);
+        \auth_musaml\tests\lemonldap_client::wait_for_sp_metadata(\auth_musaml\local\idp::fetch($idpid));
+    }
+
+    /**
+     * Log in on the LemonLDAP::NG portal as the test user.
+     *
+     * @When I log in to LemonLDAP as the auth_musaml test user
+     */
+    public function lemonldap_login(): void {
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+        $this->execute('behat_forms::i_set_the_field_to', ['user', TEST_AUTH_MUSAML_LEMONLDAP_USERNAME]);
+        $this->execute('behat_forms::i_set_the_field_to', ['password', TEST_AUTH_MUSAML_LEMONLDAP_PASSWORD]);
+        $this->execute('behat_general::i_click_on', ['button[type=submit]', 'css_element']);
+        $this->execute('behat_general::wait_until_the_page_is_ready');
+    }
+
+    /**
+     * Log out at the LemonLDAP::NG portal, it sends logout requests to the service
+     * providers in iframes; the page is ready once they have answered.
+     *
+     * @When I log out of LemonLDAP as the auth_musaml test user
+     */
+    public function lemonldap_logout(): void {
+        $this->getSession()->visit(\auth_musaml\tests\lemonldap_client::get_logout_url());
         $this->execute('behat_general::wait_until_the_page_is_ready');
     }
 

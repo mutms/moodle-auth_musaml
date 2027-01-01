@@ -162,7 +162,10 @@ existing user, `TEST_AUTH_MUSAML_SHIBBOLETH_*`, `TEST_AUTH_MUSAML_SIMPLESAMLPHP_
 scenario regenerates the service provider certificate. The mpd services do that, see the
 provider pages. Behat tags `@auth_musaml_shibboleth`, `@auth_musaml_simplesamlphp` and
 `@auth_musaml_cas`. CAS cannot end the Moodle session from its side, so its feature has no
-IdP-initiated logout scenario.
+IdP-initiated logout scenario. LemonLDAP::NG works the same way, `TEST_AUTH_MUSAML_LEMONLDAP_*`
+and `@auth_musaml_lemonldap`, but its portal keeps a copy of the metadata that is refreshed
+a few seconds late, so the step that adds it waits with a real login over curl
+(`lemonldap_client::wait_for_sp_metadata()`).
 
 A step that adds a test IdP regenerates the service provider certificate before the IdP
 sees the metadata, never after.
@@ -186,7 +189,7 @@ paragonie libraries come in as its dependencies. Follow the upgrade steps in
 
 - Verify the entra and adfs provider classes against real services and store their
   metadata in `tests/fixtures/`. Zitadel, Keycloak, Google, Okta, Authgear,
-  authentik, Shibboleth, SimpleSAMLphp and Apereo CAS are done.
+  authentik, Shibboleth, SimpleSAMLphp, Apereo CAS and LemonLDAP::NG are done.
 - Exercise a non-empty username prefix end to end.
 - Check each new php-saml release for
   [php-saml#690](https://github.com/SAML-Toolkits/php-saml/pull/690), the XML Encryption

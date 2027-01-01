@@ -95,10 +95,15 @@ Class `auth_musaml\local\provider\simplesamlphp`:
 - `redirect.sign` defaults to false, so logout requests and responses arrive unsigned and
   the plugin rejects them. The class does not relax that: accepting unsigned logout
   requests would let any page log people out.
-- The mpd `simplesamlphp` service is a test IdP, see `docs/services/simplesamlphp.md` in
-  mpd.
+- The mpd `simplesamlphp` service is a test IdP, see
+  [`docs/services/simplesamlphp.md`](https://github.com/mutms/mpd/blob/main/docs/services/simplesamlphp.md).
 
 ### Automated tests
+
+The live tests need a SimpleSAMLphp IdP with a test user. [mpd](https://github.com/mutms/mpd), the
+Moodle plugin development environment, has one as its `simplesamlphp` service, with the
+`service-simplesamlphp-admin` command to set it up in the mpd VM; the examples below use it. Any
+other SimpleSAMLphp IdP set up the same way works too.
 
 The IdP must know the metadata of the test site, which gets a new certificate in every
 scenario. The mpd `simplesamlphp` service fetches registered metadata URLs at every

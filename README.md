@@ -3,8 +3,8 @@
 [![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fauth_musaml)](https://mdlshield.com/plugins/auth_musaml) ![Moodle Plugin CI](https://github.com/mutms/moodle-auth_musaml/actions/workflows/moodle-ci.yml/badge.svg) [![camp](https://camp-registry.org/badge/auth_musaml.svg)](https://camp-registry.org/plugin/auth_musaml.html)
 
 Users log in to Moodle through SAML 2.0 identity providers, such as Apereo CAS,
-authentik, Authgear, Google Workspace, Keycloak, Microsoft Entra ID, Okta, Shibboleth,
-SimpleSAMLphp or Zitadel.
+authentik, Authgear, Google Workspace, Keycloak, LemonLDAP::NG, Microsoft Entra ID,
+Okta, Shibboleth, SimpleSAMLphp or Zitadel.
 Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for Moodle™ LMS.
 
 ## Features

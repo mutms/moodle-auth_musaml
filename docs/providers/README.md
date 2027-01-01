@@ -12,6 +12,7 @@ linked in the table, says what to set up on its side.
 | [Authgear](https://www.authgear.com/) | [authgear.md](authgear.md) |
 | [Google Workspace](https://workspace.google.com/) | [google.md](google.md) |
 | [Keycloak](https://www.keycloak.org/) | [keycloak.md](keycloak.md) |
+| [LemonLDAP::NG](https://lemonldap-ng.org/) | [lemonldap.md](lemonldap.md) |
 | [Microsoft Entra ID](https://www.microsoft.com/security/business/identity-access/microsoft-entra-id) | [entra.md](entra.md) |
 | [Okta](https://www.okta.com/) | [okta.md](okta.md) |
 | [Shibboleth](https://www.shibboleth.net/) | [shibboleth.md](shibboleth.md) |

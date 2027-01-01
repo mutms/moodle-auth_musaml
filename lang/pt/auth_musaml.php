@@ -227,6 +227,7 @@ $string['provider_entra'] = 'Microsoft Entra ID';
 $string['provider_generic'] = 'SAML 2.0 genérico';
 $string['provider_google'] = 'Google Workspace';
 $string['provider_keycloak'] = 'Keycloak';
+$string['provider_lemonldap'] = 'LemonLDAP::NG';
 $string['provider_okta'] = 'Okta';
 $string['provider_shibboleth'] = 'Shibboleth';
 $string['provider_simplesamlphp'] = 'SimpleSAMLphp';

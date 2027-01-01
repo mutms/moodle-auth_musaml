@@ -94,9 +94,10 @@ Class `auth_musaml\local\provider\authgear`:
 ### Automated tests
 
 Authgear keeps service providers in its project configuration, which the tests cannot
-reach, so they cannot register this site themselves. Register the test site and a user first. In an
-[mpd](https://github.com/mutms/mpd) VM the `authgear` service and its `service-authgear-admin`
-helper do that:
+reach, so they cannot register this site themselves. Register the test site and a user first.
+[mpd](https://github.com/mutms/mpd), the Moodle plugin development environment, has a test
+instance as its `authgear` service; in the mpd VM its `service-authgear-admin` command does
+that:
 
 ```
 service-authgear-admin --saml-sp <client_id> https://<behat site>/auth/musaml/metadata.php \

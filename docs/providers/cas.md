@@ -128,9 +128,14 @@ Class `auth_musaml\local\provider\cas`:
   LogoutRequest as URL-encoded XML in a JSONP call, not in the SAML redirect binding, so it
   cannot be verified either. Only SP-initiated logout works.
 - The mpd `cas` service is a test IdP built from the CAS overlay template, see
-  `docs/services/cas.md` in mpd.
+  [`docs/services/cas.md`](https://github.com/mutms/mpd/blob/main/docs/services/cas.md).
 
 ### Automated tests
+
+The live tests need a CAS server with a test user. [mpd](https://github.com/mutms/mpd), the
+Moodle plugin development environment, has one as its `cas` service, with the
+`service-cas-admin` command to set it up in the mpd VM; the examples below use it. Any
+other CAS server set up the same way works too.
 
 The IdP must know the metadata of the test site, which gets a new certificate in every
 scenario. The mpd `cas` service fetches registered metadata URLs again after a second, so
